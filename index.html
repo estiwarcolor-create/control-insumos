@@ -8,6 +8,9 @@
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -140,20 +143,24 @@
   </style>
 </head>
 <body>
-  <!-- Acceso con clave de planta -->
+  <!-- Acceso con Firebase Authentication -->
   <div id="pantalla-bloqueo" class="lock min-h-screen flex items-center justify-center p-4">
     <div class="lock-card w-full max-w-sm shadow-2xl">
       <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="p-6 sm:p-7">
         <h1 class="text-2xl font-bold" style="font-family:'Barlow Condensed',sans-serif;font-size:30px">Control de insumos</h1>
-        <p class="muted text-sm mt-1 mb-6">Ingresa la clave de tu planta para entrar.</p>
+        <p class="muted text-sm mt-1 mb-6">Inicia sesión con la cuenta de tu imprenta.</p>
         <form id="form-clave-acceso" class="space-y-3">
           <div>
-            <label for="input-clave-acceso" class="block text-sm font-semibold mb-1.5">Clave de acceso</label>
-            <input id="input-clave-acceso" type="password" required autocomplete="current-password" placeholder="Clave de la planta" class="field" />
+            <label for="input-correo-acceso" class="block text-sm font-semibold mb-1.5">Correo de acceso</label>
+            <input id="input-correo-acceso" type="email" required autocomplete="username" placeholder="almacen@gmail.com" class="field" />
+          </div>
+          <div>
+            <label for="input-clave-acceso" class="block text-sm font-semibold mb-1.5">Contraseña</label>
+            <input id="input-clave-acceso" type="password" required autocomplete="current-password" placeholder="Tu contraseña" class="field" />
           </div>
           <p id="error-clave-acceso" class="hidden text-sm font-semibold" style="color:#B4123F"></p>
-          <button type="submit" class="btn-main cursor-pointer">Entrar</button>
+          <button id="btn-entrar-app" type="submit" class="btn-main cursor-pointer">Entrar</button>
         </form>
       </div>
     </div>
@@ -168,6 +175,10 @@
           <p>Retiro y cierre de envases por escaneo</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-nube" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-200 border border-white/15">
+            <span id="dot-nube" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="texto-nube">Conectando...</span>
+          </span>
           <button id="btn-abrir-etiquetas" type="button" class="tb-btn solid cursor-pointer">Imprimir etiquetas</button>
           <button id="btn-ir-admin" type="button" class="tb-btn cursor-pointer">Administración</button>
           <button id="btn-bloquear-app" type="button" class="tb-btn cursor-pointer" title="Bloquear pantalla">Salir</button>
@@ -444,23 +455,20 @@
         </div>
         <span id="icono-toggle-seguridad" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Mostrar</span>
       </button>
-      <div id="panel-seguridad" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100">
+      <div id="panel-seguridad" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 space-y-3">
         <form id="form-seguridad" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div class="sm:col-span-5">
-            <label for="input-nueva-clave-planta" class="block text-xs font-medium text-slate-500 mb-1">Clave de acceso</label>
-            <input id="input-nueva-clave-planta" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div class="sm:col-span-4">
-            <label for="input-nuevo-pin-admin" class="block text-xs font-medium text-slate-500 mb-1">PIN Administración</label>
+          <div class="sm:col-span-8">
+            <label for="input-nuevo-pin-admin" class="block text-xs font-medium text-slate-500 mb-1">PIN de Administración (para proteger este panel)</label>
             <input id="input-nuevo-pin-admin" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          <div class="sm:col-span-3 flex items-end">
+          <div class="sm:col-span-4 flex items-end">
             <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer">
               Guardar
             </button>
           </div>
         </form>
-        <p id="aviso-seguridad" class="hidden text-xs font-medium text-emerald-700 mt-2"></p>
+        <p class="text-xs text-slate-500">Las cuentas de usuario y contraseñas de ingreso se administran desde Firebase Authentication.</p>
+        <p id="aviso-seguridad" class="hidden text-xs font-medium text-emerald-700"></p>
       </div>
     </section>
       </div>
@@ -732,11 +740,73 @@
       // Continuar en memoria si localStorage no está disponible
     }
 
+    const firebaseConfig = {
+      apiKey: "AIzaSyAuiq1RxsueIdXZ0EuAXDcbqm0P0Pjx4tY",
+      authDomain: "control-insumos-imprenta.firebaseapp.com",
+      projectId: "control-insumos-imprenta",
+      storageBucket: "control-insumos-imprenta.firebasestorage.app",
+      messagingSenderId: "437986634515",
+      appId: "1:437986634515:web:5c3761b1462ec1ff15c8e6",
+      measurementId: "G-SXZTMDQ2F"
+    };
+
+    let firebaseAuth = null;
+    let firestoreDb = null;
+    let docRefEstado = null;
+    let unsuscribeFirestore = null;
+
+    function actualizarBadgeNube(estado) {
+      const dot = document.getElementById('dot-nube');
+      const txt = document.getElementById('texto-nube');
+      if (!dot || !txt) return;
+      if (estado === 'ok') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Nube conectada';
+      } else if (estado === 'sync') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Guardando...';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        txt.textContent = 'Sin conexión';
+      }
+    }
+
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        firebaseAuth = firebase.auth();
+        firestoreDb = firebase.firestore();
+        try {
+          firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+        } catch (e) {}
+        docRefEstado = firestoreDb.collection('imprenta').doc('estado');
+      }
+    } catch (err) {
+      actualizarBadgeNube('error');
+    }
+
     function guardarEstado() {
+      const payload = { productos, correlativos, historialConsumo, operarios, configSeguridad };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ productos, correlativos, historialConsumo, operarios, configSeguridad }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
         // Sin almacenamiento local disponible
+      }
+      if (docRefEstado && firebaseAuth && firebaseAuth.currentUser) {
+        actualizarBadgeNube('sync');
+        docRefEstado.set({
+          productos: JSON.parse(JSON.stringify(productos)),
+          correlativos: { ...correlativos },
+          historialConsumo: JSON.parse(JSON.stringify(historialConsumo)),
+          operarios: [...operarios],
+          configSeguridad: { ...configSeguridad },
+          actualizadoPor: firebaseAuth.currentUser.email || '',
+          actualizadoEn: Date.now()
+        }).then(() => {
+          actualizarBadgeNube('ok');
+        }).catch(() => {
+          actualizarBadgeNube('error');
+        });
       }
     }
 
@@ -759,7 +829,9 @@
     const pantallaBloqueo = document.getElementById('pantalla-bloqueo');
     const appPrincipal = document.getElementById('app-principal');
     const formClaveAcceso = document.getElementById('form-clave-acceso');
+    const inputCorreoAcceso = document.getElementById('input-correo-acceso');
     const inputClaveAcceso = document.getElementById('input-clave-acceso');
+    const btnEntrarApp = document.getElementById('btn-entrar-app');
     const errorClaveAcceso = document.getElementById('error-clave-acceso');
     const btnBloquearApp = document.getElementById('btn-bloquear-app');
     const contenedorAdmin = document.getElementById('seccion-admin').parentElement;
@@ -775,7 +847,6 @@
     const iconoToggleSeguridad = document.getElementById('icono-toggle-seguridad');
     const panelSeguridad = document.getElementById('panel-seguridad');
     const formSeguridad = document.getElementById('form-seguridad');
-    const inputNuevaClavePlanta = document.getElementById('input-nueva-clave-planta');
     const inputNuevoPinAdmin = document.getElementById('input-nuevo-pin-admin');
     const avisoSeguridad = document.getElementById('aviso-seguridad');
 
@@ -1627,13 +1698,10 @@
       mostrarAvisoEscaner(`Inventario exportado a Excel: inventario_disponible_${hoy.toISOString().slice(0, 10)}.csv`, false);
     });
 
-    // Control de acceso inicial y PIN de Administración
+    // Control de acceso con Firebase Authentication y sincronización Firestore
     function desbloquearApp() {
       pantallaBloqueo.classList.add('hidden');
       appPrincipal.classList.remove('hidden');
-      try {
-        sessionStorage.setItem('imprenta_acceso_ok', '1');
-      } catch (e) {}
     }
 
     function bloquearApp() {
@@ -1645,29 +1713,91 @@
       pantallaBloqueo.classList.remove('hidden');
       inputClaveAcceso.value = '';
       errorClaveAcceso.classList.add('hidden');
-      try {
-        sessionStorage.removeItem('imprenta_acceso_ok');
-      } catch (e) {}
     }
 
-    try {
-      if (sessionStorage.getItem('imprenta_acceso_ok') === '1') {
-        desbloquearApp();
-      }
-    } catch (e) {}
+    function iniciarEscuchaNube() {
+      if (!docRefEstado) return;
+      if (unsuscribeFirestore) unsuscribeFirestore();
+      actualizarBadgeNube('sync');
+      unsuscribeFirestore = docRefEstado.onSnapshot((doc) => {
+        if (doc.exists) {
+          const data = doc.data();
+          if (Array.isArray(data.productos)) productos = data.productos;
+          if (data.correlativos) correlativos = data.correlativos;
+          if (Array.isArray(data.historialConsumo)) historialConsumo = data.historialConsumo;
+          if (Array.isArray(data.operarios) && data.operarios.length > 0) operarios = data.operarios;
+          if (data.configSeguridad && data.configSeguridad.pinAdmin) {
+            configSeguridad = data.configSeguridad;
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ productos, correlativos, historialConsumo, operarios, configSeguridad }));
+          } catch (e) {}
+          renderOperarios();
+          render();
+          actualizarBadgeNube('ok');
+        } else {
+          guardarEstado();
+        }
+      }, () => {
+        actualizarBadgeNube('error');
+      });
+    }
 
-    formClaveAcceso.addEventListener('submit', (e) => {
+    if (firebaseAuth) {
+      firebaseAuth.onAuthStateChanged((user) => {
+        if (user) {
+          errorClaveAcceso.classList.add('hidden');
+          desbloquearApp();
+          iniciarEscuchaNube();
+        } else {
+          if (unsuscribeFirestore) {
+            unsuscribeFirestore();
+            unsuscribeFirestore = null;
+          }
+          bloquearApp();
+        }
+      });
+    }
+
+    formClaveAcceso.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (inputClaveAcceso.value === configSeguridad.clavePlanta) {
-        errorClaveAcceso.classList.add('hidden');
-        desbloquearApp();
-      } else {
-        errorClaveAcceso.textContent = 'Clave incorrecta. Intenta nuevamente.';
+      if (!firebaseAuth) {
+        errorClaveAcceso.textContent = 'No se pudo conectar con Firebase. Revisa tu conexión a internet.';
         errorClaveAcceso.classList.remove('hidden');
+        return;
+      }
+      const correo = inputCorreoAcceso.value.trim();
+      const clave = inputClaveAcceso.value;
+      btnEntrarApp.disabled = true;
+      btnEntrarApp.textContent = 'Ingresando...';
+      errorClaveAcceso.classList.add('hidden');
+      try {
+        await firebaseAuth.signInWithEmailAndPassword(correo, clave);
+      } catch (err) {
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          errorClaveAcceso.textContent = 'Correo o contraseña incorrectos.';
+        } else if (code === 'auth/too-many-requests') {
+          errorClaveAcceso.textContent = 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
+        } else if (code === 'auth/network-request-failed') {
+          errorClaveAcceso.textContent = 'Sin conexión a internet para verificar el acceso.';
+        } else {
+          errorClaveAcceso.textContent = 'No se pudo iniciar sesión (' + (code || 'error') + ').';
+        }
+        errorClaveAcceso.classList.remove('hidden');
+      } finally {
+        btnEntrarApp.disabled = false;
+        btnEntrarApp.textContent = 'Entrar';
       }
     });
 
-    btnBloquearApp.addEventListener('click', bloquearApp);
+    btnBloquearApp.addEventListener('click', () => {
+      if (firebaseAuth) {
+        firebaseAuth.signOut().catch(() => bloquearApp());
+      } else {
+        bloquearApp();
+      }
+    });
 
     document.getElementById('btn-ir-admin').addEventListener('click', () => {
       const seccion = document.getElementById('seccion-admin');
@@ -1724,7 +1854,6 @@
       btnToggleSeguridad.setAttribute('aria-expanded', estaOculto ? 'true' : 'false');
       iconoToggleSeguridad.textContent = estaOculto ? 'Ocultar' : 'Mostrar';
       if (estaOculto) {
-        inputNuevaClavePlanta.value = configSeguridad.clavePlanta;
         inputNuevoPinAdmin.value = configSeguridad.pinAdmin;
         avisoSeguridad.classList.add('hidden');
       }
@@ -1732,13 +1861,11 @@
 
     formSeguridad.addEventListener('submit', (e) => {
       e.preventDefault();
-      const nuevaClave = inputNuevaClavePlanta.value.trim();
       const nuevoPin = inputNuevoPinAdmin.value.trim();
-      if (!nuevaClave || !nuevoPin) return;
-      configSeguridad.clavePlanta = nuevaClave;
+      if (!nuevoPin) return;
       configSeguridad.pinAdmin = nuevoPin;
       guardarEstado();
-      avisoSeguridad.textContent = 'Claves actualizadas correctamente.';
+      avisoSeguridad.textContent = 'PIN actualizado y sincronizado en la nube.';
       avisoSeguridad.classList.remove('hidden');
     });
 
