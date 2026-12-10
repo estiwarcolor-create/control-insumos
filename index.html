@@ -1366,7 +1366,10 @@
                     <span class="code">${uso.codigoUnidad}</span>
                     <small>${uso.operario}${uso.retiradoAt ? ` · hace ${formatearDuracion(Date.now() - uso.retiradoAt)}` : (uso.horaRetiro ? ` · desde ${uso.horaRetiro}` : '')}</small>
                   </div>
-                  <button data-accion="agotar" data-prod-id="${prod.id}" data-codigo-unidad="${uso.codigoUnidad}" class="btn-cerrar cursor-pointer">Marcar agotado</button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-accion="devolver" data-prod-id="${prod.id}" data-codigo-unidad="${uso.codigoUnidad}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Devolver a disponible si hubo error al escanear">Devolver</button>
+                    <button data-accion="agotar" data-prod-id="${prod.id}" data-codigo-unidad="${uso.codigoUnidad}" class="btn-cerrar cursor-pointer">Marcar agotado</button>
+                  </div>
                 </div>
               `).join('')}
             </div>`
@@ -1939,6 +1942,19 @@
         if (siguienteDisponible) {
           abrirModalRetiro(prod, siguienteDisponible);
         }
+      } else if (accion === 'devolver') {
+        const codigoUnidad = btn.dataset.codigoUnidad;
+        const unidad = prod.unidades.find(u => u.codigoUnidad === codigoUnidad);
+        if (unidad && unidad.estado === 'EN USO') {
+          unidad.estado = 'DISPONIBLE';
+          unidad.operario = null;
+          unidad.horaRetiro = null;
+          unidad.retiradoAt = null;
+          unidad.agotadoAt = null;
+          guardarEstado();
+          render();
+          mostrarAvisoEscaner('ok', `${unidad.codigoUnidad} (${prod.nombre}) devuelto a Disponible.`);
+        }
       } else if (accion === 'agotar') {
         const codigoUnidad = btn.dataset.codigoUnidad;
         const unidad = prod.unidades.find(u => u.codigoUnidad === codigoUnidad);
@@ -2125,12 +2141,33 @@
             </div>
             <p class="text-xs text-slate-600 mt-1">Operario: <strong>${reg.operario}</strong> • ${reg.fecha}</p>
           </div>
-          <span class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-center">
-            Duración: ${formatearDuracion(reg.duracionMs)}
-          </span>
+          <div class="flex items-center gap-2 self-start sm:self-center">
+            <span class="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+              Duración: ${formatearDuracion(reg.duracionMs)}
+            </span>
+            <button type="button" data-eliminar-hist-id="${reg.id}" class="text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition cursor-pointer" title="Eliminar este registro">
+              Eliminar
+            </button>
+          </div>
         </div>
       `).join('');
     }
+
+    listaHistorialMes.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-eliminar-hist-id]');
+      if (!btn) return;
+      const regId = Number(btn.dataset.eliminarHistId);
+      const mesActual = selectMesHistorial.value;
+      const idx = historialConsumo.findIndex(h => h.id === regId);
+      if (idx === -1) return;
+      const eliminado = historialConsumo[idx];
+      historialConsumo.splice(idx, 1);
+      guardarEstado();
+      render();
+      renderModalHistorial(mesActual);
+      avisoHistorial.textContent = `Registro ${eliminado.codigoUnidad} eliminado del historial.`;
+      avisoHistorial.classList.remove('hidden');
+    });
 
     btnAbrirHistorial.addEventListener('click', () => {
       renderModalHistorial();
