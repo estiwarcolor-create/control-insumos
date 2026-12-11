@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Insumos - Cierre por Escaneo</title>
+  <title>Gestión de imprenta</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -139,6 +140,136 @@
       body .fixed.inset-0.z-50{align-items:flex-end;padding:0}
       body .fixed.inset-0.z-50>div{margin:0 !important;max-width:none;width:100%;border-radius:20px 20px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow-y:auto}
     }
+    /* =====================================================================
+       MÓDULOS: Órdenes · Producción · Cuentas · Clientes  (solo estas vistas)
+       ===================================================================== */
+    .v-banner{display:flex;align-items:center;gap:10px;background:#FFF8E1;border:1px solid #F3DE9A;color:#6B5600;border-radius:12px;padding:9px 14px;font-size:13px;line-height:1.35}
+    .v-banner::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(242,183,5,.25)}
+    .v-head h2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:32px;line-height:1.05;color:var(--ink)}
+    .v-head h2::after{content:"";display:block;width:64px;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,#00AEEF 0 25%,#EC008C 25% 50%,#FFD400 50% 75%,#1b1b1b 75% 100%)}
+    .v-head p{color:var(--muted);font-size:14px;margin-top:8px;max-width:62ch;line-height:1.4}
+
+    .v-btn{min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;cursor:pointer;transition:background .15s,box-shadow .15s,transform .05s}
+    .v-btn:active{transform:translateY(1px)}
+    .v-btn-primary{background:var(--ink);color:#fff}.v-btn-primary:hover{background:var(--ink-2)}
+    .v-btn-accent{background:var(--cyan-d);color:#fff}.v-btn-accent:hover{background:#085777}
+    .v-btn-ghost{background:#fff;color:var(--ink-2);border:1.5px solid var(--line)}.v-btn-ghost:hover{background:#F3F5F8}
+
+    .v-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(min-width:1024px){.v-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .v-kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--c,var(--ink));border-radius:14px;padding:12px 14px;min-width:0}
+    .v-kpi .l{font-size:13px;color:var(--muted);font-weight:500;line-height:1.2}
+    .v-kpi .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;line-height:1.05;margin-top:6px;color:var(--ink);overflow-wrap:anywhere}
+    @media(min-width:640px){.v-kpi .n{font-size:36px}}
+
+    .v-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
+    .v-filters{display:grid;gap:10px}
+    .v-input{min-height:46px;width:100%;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;background-color:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+    select.v-input{padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B677A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+    input[type=search].v-input{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B677A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;background-size:18px}
+    .v-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(14,134,180,.18)}
+    .v-count{flex:none;font-size:13px;font-weight:700;color:var(--ink-2);background:#EEF1F5;border-radius:999px;padding:6px 14px;text-align:center}
+
+    /* Filtros de etapa (Producción) — los toggles de JS siguen funcionando */
+    .v-pills{display:flex;gap:8px;overflow-x:auto;margin:0 -4px;padding:0 4px 2px;scrollbar-width:none}
+    .v-pills::-webkit-scrollbar{display:none}
+    #filtros-estado-prod button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
+    #filtros-estado-prod button.bg-slate-900{background:var(--ink);color:#fff}
+    #filtros-estado-prod button.bg-slate-100{background:#EEF1F5;color:var(--ink-2)}
+    #filtros-estado-prod button.bg-slate-100:hover{background:#E1E6ED}
+
+    /* Pestañas Por cobrar / Historial — JS reasigna className, se estiliza por id */
+    .v-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:#E1E6ED;align-self:flex-start}
+    #btn-cuentas-tab-cobrar,#btn-cuentas-tab-historial{min-height:40px;padding:0 18px;border-radius:10px;font-weight:700;font-size:14px;background:transparent !important;color:var(--ink-2) !important;border:0 !important}
+    #btn-cuentas-tab-cobrar.bg-slate-900,#btn-cuentas-tab-historial.bg-slate-900{background:var(--ink) !important;color:#fff !important}
+
+    /* Tarjetas */
+    .v-card{--sc:var(--muted);background:#fff;border:1px solid var(--line);border-left:5px solid var(--sc);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;transition:box-shadow .15s}
+    .v-card:hover{box-shadow:0 6px 18px rgba(15,27,45,.08)}
+    .v-card[data-status=pendiente]{--sc:#F2B705}
+    .v-card[data-status=en_proceso]{--sc:#0E86B4}
+    .v-card[data-status=impresion]{--sc:#D6246E}
+    .v-card[data-status=acabado]{--sc:#E8761A}
+    .v-card[data-status=terminado],.v-card.pay{--sc:#1E9E6A}
+    .v-card.plain{border-left:1px solid var(--line)}
+    .v-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .v-tags{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .v-code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:600;font-size:12px;background:var(--ink);color:#fff;padding:3px 9px;border-radius:6px}
+    .v-code-soft{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:600;font-size:12px;background:#EEF1F5;color:var(--ink-2);padding:2px 8px;border-radius:6px;display:inline-block;margin-top:3px}
+    .v-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#EEF1F5;color:var(--ink-2)}
+    .v-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    .v-pill[data-s=pendiente]{background:#FFF4CC;color:#6B5600}
+    .v-pill[data-s=en_proceso]{background:#DDF1F8;color:#0A6A8F}
+    .v-pill[data-s=impresion]{background:#FCE3EE;color:#9B1650}
+    .v-pill[data-s=acabado]{background:#FFE7D1;color:#9A4A00}
+    .v-pill[data-s=terminado]{background:#D5F2E6;color:#0B4A35}
+    .v-amount{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:var(--ink);white-space:nowrap}
+    .v-title{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+    .v-info{display:grid;gap:4px;font-size:14px;color:var(--ink-2);margin:0}
+    .v-info>div{display:flex;gap:8px}
+    .v-info dt{color:var(--muted);flex:none;min-width:62px}
+    .v-info dd{font-weight:500;margin:0;overflow-wrap:anywhere}
+    .v-meta{display:flex;flex-wrap:wrap;gap:6px}
+    .v-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:var(--ink-2);background:#EEF1F5;padding:3px 10px;border-radius:8px}
+    .v-chip.late{background:#FCE3EE;color:#9B1650;font-weight:700}
+    .v-chip.warn{background:#FFF4CC;color:#6B5600;font-weight:700}
+    .v-note{font-size:13px;line-height:1.4;color:var(--ink-2);background:#F5F7FA;border-left:3px solid var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+    .v-ico{width:15px;height:15px;flex:none}
+    .v-steps{display:flex;gap:3px;height:6px}
+    .v-steps i{flex:1;border-radius:3px;background:#E1E6ED}
+    .v-steps i.on{background:var(--sc)}
+    .v-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+
+    .v-act{min-height:40px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+    .v-act-sm{min-height:34px;padding:0 10px;font-size:13px}
+    .v-act-main{background:var(--cyan-d);color:#fff}.v-act-main:hover{background:#085777}
+    .v-act-dark{background:var(--ink);color:#fff}.v-act-dark:hover{background:var(--ink-2)}
+    .v-act-done{background:#D5F2E6;color:#0B4A35}
+    .v-act-soft{background:#EEF1F5;color:var(--ink-2)}.v-act-soft:hover{background:#E1E6ED}
+    .v-act-outline{background:#fff;color:var(--ink-2);border:1.5px solid var(--line)}.v-act-outline:hover{background:#F3F5F8}
+    .v-act-wa{background:#DDF5E8;color:#0B5A38}.v-act-wa:hover{background:#C9EEDB}
+    .v-act-danger{background:transparent;color:#B4123F}.v-act-danger:hover{background:#FDECF2}
+    .v-act-danger-solid{background:#B4123F;color:#fff}
+    .v-act-warn{background:#FFF4CC;color:#6B5600}.v-act-warn:hover{background:#FCEAA6}
+    .v-act-text{background:transparent;color:var(--muted)}
+
+    .v-empty{grid-column:1/-1;text-align:center;padding:36px 16px;background:#fff;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);font-size:15px}
+    .v-empty svg{width:34px;height:34px;margin:0 auto 8px;color:#B7C0CD}
+
+    /* Cuentas */
+    .v-hero{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,#0F1B2D,#1D3354);color:#fff;padding:24px 20px 20px}
+    .v-hero::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,#00AEEF 0 25%,#EC008C 25% 50%,#FFD400 50% 75%,#fff 75% 100%)}
+    .v-hero .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A9B8CE}
+    .v-hero .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:48px;line-height:1;margin-top:6px}
+    .v-hero .s{font-size:14px;color:#A9B8CE;margin-top:8px}
+    .v-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .v-big{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:38px;line-height:1;color:#1E7F5C;margin-top:4px}
+    .v-debt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-left:5px solid var(--cyan);border-radius:16px;padding:14px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+    .v-debt:hover{box-shadow:0 6px 18px rgba(15,27,45,.08);border-color:var(--cyan-d)}
+    .v-debt.late{border-left-color:var(--magenta)}
+    .v-debt .main{flex:1;min-width:0}
+    .v-debt .name{display:block;font-weight:700;font-size:16px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .v-debt .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+    .v-debt .amt{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:#B4123F;white-space:nowrap}
+    .v-avatar{flex:none;width:44px;height:44px;border-radius:12px;background:var(--ink);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center}
+    .v-debt.late .v-avatar{background:var(--magenta)}
+    .v-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
+    .v-link{min-height:32px;text-align:left;color:var(--cyan-d);font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+    .v-total{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;line-height:1;color:#1E7F5C}
+
+    /* Clientes */
+    .v-who{display:flex;align-items:center;gap:12px;min-width:0}
+    .v-lines{display:grid;gap:6px;font-size:14px;color:var(--ink-2);margin:0;padding:0;list-style:none}
+    .v-lines li{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+    .v-lines .ico{color:var(--muted);margin-top:2px}
+    .v-lines .off{color:var(--muted)}
+    #aviso-clientes{border-radius:12px;font-size:13px}
+    #tabla-clientes-contenedor{border-radius:16px;border-color:var(--line)}
+    #tabla-clientes-contenedor thead{background:#F5F7FA}
+    #tabla-clientes-contenedor thead th{text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+    #tabla-clientes-contenedor tbody tr:nth-child(even){background:#FAFBFC}
+    #tabla-clientes-contenedor tbody tr:hover{background:#EEF6FA}
+
     @media(prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
   </style>
 </head>
@@ -148,7 +279,7 @@
     <div class="lock-card w-full max-w-sm shadow-2xl">
       <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="p-6 sm:p-7">
-        <h1 class="text-2xl font-bold" style="font-family:'Barlow Condensed',sans-serif;font-size:30px">Control de insumos</h1>
+        <h1 class="text-2xl font-bold" style="font-family:'Barlow Condensed',sans-serif;font-size:30px">Gestión de imprenta</h1>
         <p class="muted text-sm mt-1 mb-6">Inicia sesión con la cuenta de tu imprenta.</p>
         <form id="form-clave-acceso" class="space-y-3">
           <div>
@@ -171,10 +302,11 @@
       <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="wrap py-3 flex items-center justify-between gap-x-4 gap-y-3 flex-wrap">
         <div class="min-w-0">
-          <h1>Control de insumos</h1>
-          <p>Retiro y cierre de envases por escaneo</p>
+          <h1>Gestión de imprenta</h1>
+          <p>Inventario, órdenes, producción y cobranzas</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-modo-app" class="hidden inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-amber-400/20 text-amber-200 border border-amber-300/30">Modo Operario</span>
           <span id="badge-nube" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-200 border border-white/15">
             <span id="dot-nube" class="w-2 h-2 rounded-full bg-amber-400"></span>
             <span id="texto-nube">Conectando...</span>
@@ -186,7 +318,27 @@
       </div>
     </header>
 
-    <main class="wrap py-5 lg:py-8 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-8 items-start">
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30" aria-label="Módulos del sistema">
+      <div class="wrap flex items-center gap-1.5 py-2.5 overflow-x-auto">
+        <button type="button" data-modulo-tab="inventario" class="tab-modulo px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer whitespace-nowrap">
+          Inventario
+        </button>
+        <button type="button" data-modulo-tab="ordenes" class="tab-modulo px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          Órdenes (OT) <span id="badge-count-ot" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-md bg-slate-200 text-slate-700">0</span>
+        </button>
+        <button type="button" data-modulo-tab="produccion" class="tab-modulo px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          Producción <span id="badge-count-prod" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-md bg-amber-100 text-amber-800">0</span>
+        </button>
+        <button type="button" data-modulo-tab="cuentas" class="tab-modulo px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          Cuentas <span id="badge-count-cuentas" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-md bg-rose-100 text-rose-800">0</span>
+        </button>
+        <button type="button" data-modulo-tab="clientes" class="tab-modulo px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap">
+          Clientes <span id="badge-count-cli" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-md bg-slate-200 text-slate-700">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="vista-inventario" class="wrap py-5 lg:py-8 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-8 items-start">
       <aside class="grid gap-4 lg:sticky lg:top-28">
         <section class="stats" aria-label="Resumen de unidades">
           <div class="stat s-cyan"><p id="count-disponible" class="num">0</p><p class="lbl">Disponibles</p></div>
@@ -263,7 +415,7 @@
             type="button"
             class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer"
           >
-            Exportar inventario Excel (.csv)
+            Exportar inventario Excel (.xlsx)
           </button>
         </div>
     <!-- Paso 1 del flujo: Ingreso por producto y cantidad (desplegable para administración) -->
@@ -441,6 +593,147 @@
       </div>
     </section>
 
+    <!-- Panel desplegable para Tarifas de venta por millar -->
+        <!-- Panel desplegable: Modo de aplicación -->
+    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <button
+        id="btn-toggle-modo"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+      >
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Modo de aplicación (Administrador / Operario)</h2>
+          <p class="text-xs text-slate-500">En Modo Operario se ocultan Cuentas, Clientes, Órdenes y precios; pide PIN para salir</p>
+        </div>
+        <span id="icono-toggle-modo" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Mostrar</span>
+      </button>
+      <div id="panel-modo" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 space-y-3">
+        <div class="flex flex-wrap gap-2" id="grupo-botones-modo">
+          <button type="button" data-modo-val="admin" class="btn-modo-app px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">Administrador</button>
+          <button type="button" data-modo-val="operario" class="btn-modo-app px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Operario (solo impresión)</button>
+          <button type="button" data-modo-val="mixto" class="btn-modo-app px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Mixto</button>
+        </div>
+        <div id="wrap-operario-filtro" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="select-operario-modo" class="block text-xs font-medium text-slate-500 mb-1">Filtrar producción por operario (opcional)</label>
+            <select id="select-operario-modo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="">Todos los operarios</option>
+            </select>
+          </div>
+        </div>
+        <p id="aviso-modo-app" class="hidden text-xs font-medium text-emerald-700"></p>
+      </div>
+    </section>
+
+    <!-- Panel desplegable: Datos de la empresa (para PDFs) -->
+    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <button
+        id="btn-toggle-empresa"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+      >
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Datos de la empresa (para PDFs)</h2>
+          <p class="text-xs text-slate-500">Nombre, logo, colores corporativos, dirección y cuentas bancarias en recibos y estados de cuenta</p>
+        </div>
+        <span id="icono-toggle-empresa" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Mostrar</span>
+      </button>
+      <div id="panel-empresa" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 space-y-4">
+        <form id="form-empresa-pdf" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="emp-nombre" class="block text-xs font-medium text-slate-500 mb-1">Nombre de la empresa</label>
+              <input id="emp-nombre" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ej. Imprenta Color S.A.C." />
+            </div>
+            <div>
+              <label for="emp-telefono" class="block text-xs font-medium text-slate-500 mb-1">Celular / Teléfono</label>
+              <input id="emp-telefono" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ej. 999 888 777" />
+            </div>
+            <div>
+              <label for="emp-correo" class="block text-xs font-medium text-slate-500 mb-1">Correo electrónico</label>
+              <input id="emp-correo" type="email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="ventas@tuimprenta.com" />
+            </div>
+            <div>
+              <label for="emp-direccion" class="block text-xs font-medium text-slate-500 mb-1">Dirección</label>
+              <input id="emp-direccion" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Av. Principal 123, Lima" />
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-xs font-bold text-slate-700">Colores de los PDF</p>
+              <button type="button" id="btn-reset-colores-pdf" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Restablecer colores</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700">
+                <span>Color principal</span>
+                <input id="emp-color-primario" type="color" value="#0F4C81" class="w-8 h-7 border-0 bg-transparent cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700">
+                <span>Color secundario</span>
+                <input id="emp-color-secundario" type="color" value="#2563EB" class="w-8 h-7 border-0 bg-transparent cursor-pointer" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <p class="text-xs font-bold text-slate-700">Logo de la empresa (PNG / JPG)</p>
+            <div class="flex items-center gap-3 flex-wrap">
+              <img id="emp-logo-preview" src="" alt="Logo empresa" class="hidden w-14 h-14 object-contain rounded-lg border border-slate-300 bg-white p-1" />
+              <label class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer">
+                Cargar logo
+                <input id="emp-logo-input" type="file" accept="image/png,image/jpeg" class="hidden" />
+              </label>
+              <button type="button" id="btn-quitar-logo" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">Quitar logo</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-slate-700">Cuentas bancarias (opcional)</p>
+              <button type="button" id="btn-agregar-banco-emp" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">+ Agregar cuenta</button>
+            </div>
+            <div id="emp-lista-bancos" class="space-y-2"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <p id="aviso-empresa" class="hidden text-xs font-medium text-emerald-700"></p>
+            <button type="submit" class="ml-auto bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer">
+              Guardar datos de empresa
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+<section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <button
+        id="btn-toggle-tarifas"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+      >
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Tarifas de venta por millar</h2>
+          <p class="text-xs text-slate-500">Precios base en S/ para órdenes de trabajo cuando el cliente no tenga tarifa propia</p>
+        </div>
+        <span id="icono-toggle-tarifas" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Mostrar</span>
+      </button>
+      <div id="panel-tarifas" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 space-y-3">
+        <form id="form-tarifas-generales" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div id="campos-tarifas-generales" class="contents"></div>
+          <div class="sm:col-span-2 lg:col-span-3 flex items-center justify-between gap-3 pt-1">
+            <p id="aviso-tarifas" class="hidden text-xs font-medium text-emerald-700"></p>
+            <button type="submit" class="ml-auto bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer">
+              Guardar tarifas
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <!-- Panel desplegable para cambiar claves de seguridad -->
     <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
       <button
@@ -476,6 +769,465 @@
 
 
     </div>
+
+    <!-- Vista: Órdenes de Trabajo (OT) -->
+    <section id="vista-ordenes" class="hidden wrap py-5 lg:py-8 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="v-head">
+          <h2>Órdenes de Trabajo</h2>
+          <p>Registro correlativo (OT-001...), tarifas por millar y control de cobros.</p>
+        </div>
+        <button id="btn-nueva-ot" type="button" class="v-btn v-btn-primary self-start sm:self-auto">
+          + Nueva OT
+        </button>
+      </div>
+
+      <div class="v-kpis">
+        <div class="v-kpi" style="--c:var(--ink)"><p class="l">Total órdenes</p><p id="ot-kpi-total" class="n">0</p></div>
+        <div class="v-kpi" style="--c:var(--cyan)"><p class="l">En flujo activo</p><p id="ot-kpi-activas" class="n">0</p></div>
+        <div class="v-kpi" style="--c:var(--yellow)"><p class="l">Por cobrar</p><p id="ot-kpi-por-cobrar" class="n">S/ 0.00</p></div>
+        <div class="v-kpi" style="--c:#1E9E6A"><p class="l">Cobrado</p><p id="ot-kpi-cobrado" class="n">S/ 0.00</p></div>
+      </div>
+
+      <div class="v-panel v-filters">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="input-buscar-ot" type="search" placeholder="Buscar por OT-001, cliente o descripción..." class="v-input sm:col-span-6" />
+          <select id="select-filtro-estado-ot" class="v-input sm:col-span-3">
+            <option value="TODOS">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="en_proceso">Materiales entregados</option>
+            <option value="impresion">Impresión</option>
+            <option value="acabado">Acabado</option>
+            <option value="terminado">Terminado</option>
+          </select>
+          <select id="select-filtro-servicio-ot" class="v-input sm:col-span-3">
+            <option value="TODOS">Todos los servicios</option>
+            <option value="impresion">Impresión</option>
+            <option value="plastificado">Plastificado</option>
+            <option value="troquelado">Troquelado</option>
+            <option value="corte">Corte</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="lista-ordenes" class="grid gap-3 md:grid-cols-2"></div>
+    </section>
+
+    <!-- Vista: Flujo de Producción -->
+    <section id="vista-produccion" class="hidden wrap py-5 lg:py-8 space-y-5">
+      <div class="v-head">
+          <h2>Flujo de Producción</h2>
+        <p>Cola de trabajos por etapa: Pendiente → Materiales entregados → Impresión → Acabado → Terminado.</p>
+      </div>
+
+      <div class="v-panel v-filters">
+        <div class="v-pills" id="filtros-estado-prod">
+          <button type="button" data-prod-estado="TODOS" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer">Todos</button>
+          <button type="button" data-prod-estado="pendiente" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pendiente</button>
+          <button type="button" data-prod-estado="en_proceso" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Materiales entregados</button>
+          <button type="button" data-prod-estado="impresion" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Impresión</button>
+          <button type="button" data-prod-estado="acabado" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Acabado</button>
+          <button type="button" data-prod-estado="terminado" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Terminado</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="input-buscar-prod" type="search" placeholder="Buscar OT, cliente o descripción..." class="v-input sm:col-span-6" />
+          <select id="select-fecha-prod" class="v-input sm:col-span-3">
+            <option value="all">Todas las fechas</option>
+            <option value="today">Hoy</option>
+            <option value="week">Esta semana</option>
+            <option value="month">Este mes</option>
+          </select>
+          <select id="select-servicio-prod" class="v-input sm:col-span-3">
+            <option value="TODOS">Todos los servicios</option>
+            <option value="impresion">Impresión</option>
+            <option value="plastificado">Plastificado</option>
+            <option value="troquelado">Troquelado</option>
+            <option value="corte">Corte</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="lista-produccion" class="grid gap-3 md:grid-cols-2"></div>
+    </section>
+
+    <!-- Vista: Clientes -->
+    <section id="vista-clientes" class="hidden wrap py-5 lg:py-8 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="v-head">
+          <h2>Directorio de Clientes</h2>
+          <p>Datos fiscales, contacto directo por WhatsApp y tarifas personalizadas por millar.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="v-btn v-btn-ghost">
+            Importar CSV
+            <input id="input-importar-clientes-csv" type="file" accept=".csv,text/csv" class="hidden" />
+          </label>
+          <button id="btn-toggle-vista-clientes" type="button" class="v-btn v-btn-ghost">
+            Vista tabla
+          </button>
+          <button id="btn-nuevo-cliente" type="button" class="v-btn v-btn-accent">
+            + Nuevo cliente
+          </button>
+        </div>
+      </div>
+
+      <div class="v-panel flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <input id="input-buscar-clientes" type="search" placeholder="Buscar por nombre comercial, RUC, contacto, teléfono o provincia..." class="v-input flex-1" />
+        <span id="contador-clientes" class="v-count">0 clientes</span>
+      </div>
+
+      <p id="aviso-clientes" class="hidden font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-3.5 py-2.5"></p>
+
+      <div id="lista-clientes-tarjetas" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"></div>
+      <div id="tabla-clientes-contenedor" class="hidden bg-white border border-slate-200 rounded-xl overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="px-4 py-3">Cliente</th>
+              <th class="px-4 py-3">RUC</th>
+              <th class="px-4 py-3">Contacto</th>
+              <th class="px-4 py-3">Teléfono</th>
+              <th class="px-4 py-3">Ubicación</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-clientes-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Nuevo / Editar Cliente -->
+    <section id="vista-cuentas" class="hidden wrap py-5 lg:py-8 space-y-5">
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="v-head">
+          <h2>Cuentas y Cobranzas</h2>
+          <p>Saldos por cobrar, adelantos, recibos PDF e historial de pagos</p>
+        </div>
+        <div class="v-seg">
+          <button type="button" id="btn-cuentas-tab-cobrar" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">Por cobrar</button>
+          <button type="button" id="btn-cuentas-tab-historial" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">Historial</button>
+        </div>
+      </div>
+
+      <div class="v-panel">
+        <input id="input-buscar-cuentas" type="search" placeholder="Buscar cliente en cuentas..." class="v-input" />
+      </div>
+
+      <div id="cuentas-panel-cobrar" class="space-y-4">
+        <div class="v-hero">
+          <p class="k">Total por cobrar</p>
+          <p id="cuentas-total-cobrar" class="n">S/ 0.00</p>
+          <p id="cuentas-resumen-clientes" class="s">0 clientes con saldo pendiente</p>
+        </div>
+        <div id="lista-cuentas-cobrar" class="grid gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <div id="cuentas-panel-historial" class="hidden space-y-4">
+        <div class="v-panel flex flex-col lg:flex-row lg:items-center justify-between gap-4" style="padding:16px">
+          <div>
+            <p id="cuentas-hist-titulo-total" class="v-k">Total cobrado</p>
+            <p id="cuentas-hist-total" class="v-big">S/ 0.00</p>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-4 flex-1 lg:max-w-3xl">
+            <select id="select-cuentas-periodo" class="v-input">
+              <option value="month">Este mes</option>
+              <option value="all">Todo el historial</option>
+              <option value="profits">Ganancias (todo)</option>
+              <option value="profits_month">Ganancia del mes</option>
+            </select>
+            <select id="select-cuentas-metodo" class="v-input">
+              <option value="">Todos los métodos</option>
+            </select>
+            <input id="input-cuentas-desde" type="date" class="v-input" title="Desde" />
+            <div class="flex gap-1.5">
+              <input id="input-cuentas-hasta" type="date" class="v-input" title="Hasta" />
+              <button type="button" id="btn-cuentas-limpiar-fechas" class="v-act v-act-soft" style="min-width:44px;min-height:46px" title="Limpiar rango">✕</button>
+            </div>
+          </div>
+        </div>
+        <div id="lista-cuentas-historial" class="grid gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+  <div id="modal-cuenta-cliente" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl my-auto max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 id="mc-cliente-nombre" class="text-lg font-extrabold text-slate-900">Cliente</h3>
+          <p id="mc-cliente-deuda" class="text-sm font-bold text-rose-600 mt-0.5">Por cobrar: S/ 0.00</p>
+          <p id="mc-cliente-conteo" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" id="btn-cerrar-modal-cuenta" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-3 pb-3 border-b border-slate-200">
+        <button type="button" id="btn-mc-estado-cuenta-pdf" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 cursor-pointer">Generar estado de cuenta (PDF)</button>
+        <button type="button" id="btn-mc-cobrar-seleccionados" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Cobrar seleccionados</button>
+      </div>
+      <div id="mc-lista-ordenes" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <div id="modal-registrar-pago" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="mrp-titulo" class="text-lg font-extrabold text-slate-900">Registrar pago</h3>
+        <button type="button" id="btn-cerrar-mrp" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer">×</button>
+      </div>
+      <p id="mrp-info" class="text-xs text-slate-600 mb-3"></p>
+      <div class="space-y-3">
+        <div id="mrp-wrap-monto">
+          <label for="mrp-monto" class="block text-xs font-semibold mb-1">Monto recibido (S/)</label>
+          <input id="mrp-monto" type="number" min="0.01" step="0.01" class="field" placeholder="0.00" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Método de pago</label>
+          <div class="grid grid-cols-2 gap-2" id="mrp-metodos">
+            <button type="button" data-pago-metodo="Efectivo" class="mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer">Efectivo</button>
+            <button type="button" data-pago-metodo="Yape" class="mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer">Yape</button>
+            <button type="button" data-pago-metodo="Plin" class="mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer">Plin</button>
+            <button type="button" data-pago-metodo="Transferencia" class="mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer">Transferencia</button>
+          </div>
+        </div>
+        <div id="mrp-wrap-banco" class="hidden">
+          <label for="mrp-banco" class="block text-xs font-semibold mb-1">Banco</label>
+          <select id="mrp-banco" class="field">
+            <option value="">Selecciona un banco...</option>
+            <option value="BCP">BCP</option>
+            <option value="BBVA">BBVA</option>
+            <option value="Interbank">Interbank</option>
+            <option value="Scotiabank">Scotiabank</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <p id="mrp-error" class="hidden text-xs font-semibold text-rose-600"></p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 mt-5 pt-3 border-t border-slate-100">
+        <button type="button" id="btn-mrp-cancelar" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 cursor-pointer">Cancelar</button>
+        <button type="button" id="btn-mrp-guardar" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Guardar</button>
+        <button type="button" id="btn-mrp-guardar-recibo" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 cursor-pointer">Guardar y recibo PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-detalle-pago-ot" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+      <h3 id="mdpo-titulo" class="text-base font-extrabold text-slate-900 mb-3">Detalle del trabajo</h3>
+      <div id="mdpo-cuerpo" class="space-y-2 text-sm"></div>
+      <div class="flex justify-end mt-4">
+        <button type="button" id="btn-cerrar-mdpo" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-confirmar-revertir-pago" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+      <h3 id="mcrp-titulo" class="text-base font-extrabold text-slate-900">Eliminar abono</h3>
+      <p id="mcrp-texto" class="text-xs text-slate-600 mt-1.5 mb-4"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btn-mcrp-cancelar" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 cursor-pointer">Cancelar</button>
+        <button type="button" id="btn-mcrp-confirmar" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-cliente" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h3 id="titulo-modal-cliente" class="text-lg font-bold text-slate-900">Nuevo Cliente</h3>
+        <button id="btn-cerrar-modal-cliente" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="form-cliente" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="cli-nombre" class="block text-xs font-semibold text-slate-600 mb-1">Nombre Comercial / Razón Social</label>
+            <input id="cli-nombre" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="cli-ruc" class="block text-xs font-semibold text-slate-600 mb-1">RUC</label>
+            <input id="cli-ruc" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+          </div>
+          <div>
+            <label for="cli-contacto" class="block text-xs font-semibold text-slate-600 mb-1">Contacto</label>
+            <input id="cli-contacto" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="cli-telefono" class="block text-xs font-semibold text-slate-600 mb-1">Teléfono (Perú)</label>
+            <input id="cli-telefono" type="tel" placeholder="999888777" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="cli-provincia" class="block text-xs font-semibold text-slate-600 mb-1">Provincia</label>
+            <input id="cli-provincia" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="cli-direccion" class="block text-xs font-semibold text-slate-600 mb-1">Dirección</label>
+            <input id="cli-direccion" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="cli-galeria" class="block text-xs font-semibold text-slate-600 mb-1">Galería</label>
+            <input id="cli-galeria" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="cli-notas" class="block text-xs font-semibold text-slate-600 mb-1">Observaciones</label>
+            <textarea id="cli-notas" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+          </div>
+        </div>
+        <details class="border border-slate-200 rounded-xl p-3">
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer">Tarifas personalizadas por millar (opcional, vacío usa la tarifa general)</summary>
+          <div id="campos-tarifas-cliente" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3"></div>
+        </details>
+        <p id="error-modal-cliente" class="hidden text-xs font-semibold text-red-600"></p>
+        <div class="flex gap-2 justify-end pt-2">
+          <button id="btn-cancelar-cliente" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl cursor-pointer">Guardar cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nueva / Editar Orden de Trabajo -->
+  <div id="modal-ot" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h3 id="titulo-modal-ot" class="text-lg font-bold text-slate-900">Nueva Orden de Trabajo</h3>
+        <button id="btn-cerrar-modal-ot" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <form id="form-ot" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6 relative" id="ot-cliente-combobox">
+            <label for="ot-cliente-buscar" class="block text-xs font-semibold text-slate-600 mb-1">Cliente</label>
+            <input type="hidden" id="ot-cliente" />
+            <div class="relative">
+              <input id="ot-cliente-buscar" type="text" autocomplete="off" placeholder="Buscar cliente por nombre o RUC..." class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm bg-white" />
+              <button type="button" id="btn-ot-cliente-limpiar" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm font-bold px-1 cursor-pointer" title="Cambiar cliente">×</button>
+            </div>
+            <div id="ot-cliente-dropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100"></div>
+          </div>
+          <div class="sm:col-span-6">
+            <label for="ot-operario" class="block text-xs font-semibold text-slate-600 mb-1">Operario asignado</label>
+            <select id="ot-operario" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div class="sm:col-span-8">
+            <label for="ot-descripcion" class="block text-xs font-semibold text-slate-600 mb-1">Descripción del trabajo</label>
+            <input id="ot-descripcion" type="text" required placeholder="Ej. 2000 volantes A5 couché 150g" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-servicio" class="block text-xs font-semibold text-slate-600 mb-1">Servicio principal</label>
+            <select id="ot-servicio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="impresion">Impresión</option>
+              <option value="plastificado">Plastificado</option>
+              <option value="troquelado">Troquelado</option>
+              <option value="corte">Corte</option>
+            </select>
+          </div>
+          <div id="ot-wrap-lam-standalone" class="hidden sm:col-span-4">
+            <label for="ot-lam-standalone" class="block text-xs font-semibold text-slate-600 mb-1">Tipo de plastificado</label>
+            <select id="ot-lam-standalone" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="mate">Mate</option>
+              <option value="brillo">Brillo</option>
+              <option value="high_gloss">High Gloss</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-cantidad" class="block text-xs font-semibold text-slate-600 mb-1">Cantidad (ej. 2000)</label>
+            <input id="ot-cantidad" type="text" placeholder="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-tamano" class="block text-xs font-semibold text-slate-600 mb-1">Tamaño</label>
+            <input id="ot-tamano" type="text" placeholder="A4 / 70x100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-placas" class="block text-xs font-semibold text-slate-600 mb-1">Placas</label>
+            <input id="ot-placas" type="text" placeholder="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-formato" class="block text-xs font-semibold text-slate-600 mb-1">Formato entregado</label>
+            <select id="ot-formato" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="">—</option>
+              <option value="digital">Digital (archivo)</option>
+              <option value="placas">Placas matrices</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-papel" class="block text-xs font-semibold text-slate-600 mb-1">Suministro de papel</label>
+            <select id="ot-papel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="">—</option>
+              <option value="cliente">Cliente entrega papel</option>
+              <option value="imprenta">Imprenta compra papel</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label for="ot-dias-entrega" class="block text-xs font-semibold text-slate-600 mb-1">Días para entrega</label>
+            <input id="ot-dias-entrega" type="number" min="0" value="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div id="ot-acabados-impresion" class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+          <button type="button" id="btn-toggle-acabados-ot" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-100/70 transition cursor-pointer">
+            <span class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-700">Acabados adicionales (opcionales en Impresión)</span>
+              <span id="badge-acabados-activos" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">0 activos</span>
+            </span>
+            <span id="icono-toggle-acabados-ot" class="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">Mostrar</span>
+          </button>
+          <div id="ot-acabados-cuerpo" class="hidden px-3 pb-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="ot-chk-lam" type="checkbox" class="rounded" /> Plastificado
+              </label>
+              <select id="ot-lam-tipo" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
+                <option value="mate">Mate</option>
+                <option value="brillo">Brillo</option>
+                <option value="high_gloss">High Gloss</option>
+              </select>
+              <input id="ot-lam-costo" type="number" step="0.01" min="0" placeholder="Costo S/" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="ot-chk-troq" type="checkbox" class="rounded" /> Troquelado
+              </label>
+              <input id="ot-troq-cant" type="text" placeholder="Cant. (opcional)" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+              <input id="ot-troq-costo" type="number" step="0.01" min="0" placeholder="Costo S/" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="ot-chk-corte" type="checkbox" class="rounded" /> Corte
+              </label>
+              <input id="ot-corte-cant" type="text" placeholder="Cant. (opcional)" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+              <input id="ot-corte-costo" type="number" step="0.01" min="0" placeholder="Costo S/" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs" />
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6">
+            <label for="ot-costo-base" class="block text-xs font-semibold text-slate-600 mb-1">Costo servicio base (S/)</label>
+            <input id="ot-costo-base" type="number" step="0.01" min="0" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" />
+          </div>
+          <div class="sm:col-span-6">
+            <button id="btn-calcular-tarifa-ot" type="button" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2.5 rounded-xl transition cursor-pointer">
+              Calcular por tarifa
+            </button>
+          </div>
+          <div class="sm:col-span-12">
+            <label for="ot-notas" class="block text-xs font-semibold text-slate-600 mb-1">Notas</label>
+            <textarea id="ot-notas" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+          </div>
+        </div>
+
+        <p id="error-modal-ot" class="hidden text-xs font-semibold text-red-600"></p>
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <p class="text-sm font-bold text-slate-900">Total OT: <span id="ot-total-preview">S/ 0.00</span></p>
+          <div class="flex gap-2">
+            <button id="btn-cancelar-ot" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-4 py-2 text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl cursor-pointer">Guardar OT</button>
+          </div>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Modal de Historial de Consumo por Mes + Exportar Excel + Eliminar Mes -->
@@ -499,7 +1251,7 @@
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btn-exportar-csv" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
-            Exportar Excel (.csv)
+            Exportar Excel (.xlsx)
           </button>
           <button id="btn-pedir-eliminar-mes" type="button" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
             Eliminar mes
@@ -718,11 +1470,38 @@
 
     const SEGURIDAD_POR_DEFECTO = { clavePlanta: 'imprenta2026', pinAdmin: '1234' };
 
+    const SERVICE_TARIFF_DEFINITIONS = [
+      { key: 'impresion', label: 'Impresión' },
+      { key: 'plastificado_mate', label: 'Plastificado · Mate' },
+      { key: 'plastificado_brillo', label: 'Plastificado · Brillo' },
+      { key: 'plastificado_high_gloss', label: 'Plastificado · High Gloss' },
+      { key: 'troquelado', label: 'Troquelado' },
+      { key: 'corte', label: 'Corte' }
+    ];
+
     let productos = DATOS_POR_DEFECTO;
     let correlativos = { INS: 1, REP: 1, HER: 1 };
     let historialConsumo = HISTORIAL_POR_DEFECTO;
     let operarios = [...OPERARIOS_POR_DEFECTO];
     let configSeguridad = { ...SEGURIDAD_POR_DEFECTO };
+    const STORAGE_KEY_MODULOS = 'imprenta_erp_local_v1';
+    let clientes = [];
+    let ordenes = [];
+    let pagos = [];
+    let correlativoOT = 1;
+    let tarifasGenerales = {};
+    let modoApp = 'admin'; // 'admin' | 'operario' | 'mixto'
+    let operarioModoFiltro = '';
+    let configEmpresa = {
+      nombre: '',
+      direccion: '',
+      correo: '',
+      telefono: '',
+      colorPrimario: '#0F4C81',
+      colorSecundario: '#2563EB',
+      logoDataUrl: '',
+      bancos: []
+    };
 
     try {
       const guardado = localStorage.getItem(STORAGE_KEY);
@@ -732,8 +1511,28 @@
         if (parsed.correlativos) correlativos = parsed.correlativos;
         if (Array.isArray(parsed.historialConsumo)) historialConsumo = parsed.historialConsumo;
         if (Array.isArray(parsed.operarios) && parsed.operarios.length > 0) operarios = parsed.operarios;
-        if (parsed.configSeguridad && parsed.configSeguridad.clavePlanta && parsed.configSeguridad.pinAdmin) {
+        if (parsed.configSeguridad && parsed.configSeguridad.pinAdmin) {
           configSeguridad = parsed.configSeguridad;
+        }
+      }
+    } catch (err) {
+      // Continuar en memoria si localStorage no está disponible
+    }
+
+    try {
+      const guardadoMod = localStorage.getItem(STORAGE_KEY_MODULOS);
+      if (guardadoMod) {
+        const parsedMod = JSON.parse(guardadoMod);
+        if (Array.isArray(parsedMod.clientes)) clientes = parsedMod.clientes;
+        if (Array.isArray(parsedMod.ordenes)) ordenes = parsedMod.ordenes;
+        if (Array.isArray(parsedMod.pagos)) pagos = parsedMod.pagos;
+        if (typeof parsedMod.correlativoOT === 'number') correlativoOT = parsedMod.correlativoOT;
+        if (parsedMod.tarifasGenerales && typeof parsedMod.tarifasGenerales === 'object') tarifasGenerales = parsedMod.tarifasGenerales;
+        if (['admin', 'operario', 'mixto'].includes(parsedMod.modoApp)) modoApp = parsedMod.modoApp;
+        if (typeof parsedMod.operarioModoFiltro === 'string') operarioModoFiltro = parsedMod.operarioModoFiltro;
+        if (parsedMod.configEmpresa && typeof parsedMod.configEmpresa === 'object') {
+          configEmpresa = { ...configEmpresa, ...parsedMod.configEmpresa };
+          if (!Array.isArray(configEmpresa.bancos)) configEmpresa.bancos = [];
         }
       }
     } catch (err) {
@@ -753,7 +1552,9 @@
     let firebaseAuth = null;
     let firestoreDb = null;
     let docRefEstado = null;
+    let docRefErp = null;
     let unsuscribeFirestore = null;
+    let unsuscribeFirestoreErp = null;
 
     function actualizarBadgeNube(estado) {
       const dot = document.getElementById('dot-nube');
@@ -780,13 +1581,45 @@
           firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
         } catch (e) {}
         docRefEstado = firestoreDb.collection('imprenta').doc('estado');
+        docRefErp = firestoreDb.collection('imprenta').doc('erp');
       }
     } catch (err) {
       actualizarBadgeNube('error');
     }
 
+    function guardarEstadoModulosLocal(opts) {
+      const soloLocal = opts && opts.soloLocal;
+      try {
+        localStorage.setItem(STORAGE_KEY_MODULOS, JSON.stringify({
+          clientes, ordenes, pagos, correlativoOT, tarifasGenerales,
+          modoApp, operarioModoFiltro, configEmpresa
+        }));
+      } catch (err) {
+        // Sin almacenamiento local disponible
+      }
+      if (!soloLocal && docRefErp && firebaseAuth && firebaseAuth.currentUser) {
+        actualizarBadgeNube('sync');
+        docRefErp.set({
+          clientes: JSON.parse(JSON.stringify(clientes)),
+          ordenes: JSON.parse(JSON.stringify(ordenes)),
+          pagos: JSON.parse(JSON.stringify(pagos)),
+          correlativoOT: Number(correlativoOT) || 1,
+          tarifasGenerales: JSON.parse(JSON.stringify(tarifasGenerales)),
+          configEmpresa: JSON.parse(JSON.stringify(configEmpresa)),
+          actualizadoPor: firebaseAuth.currentUser.email || '',
+          actualizadoEn: Date.now()
+        }).then(() => {
+          actualizarBadgeNube('ok');
+        }).catch(() => {
+          actualizarBadgeNube('error');
+        });
+      }
+    }
+
     function guardarEstado() {
-      const payload = { productos, correlativos, historialConsumo, operarios, configSeguridad };
+      const payload = {
+        productos, correlativos, historialConsumo, operarios, configSeguridad
+      };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
@@ -1656,6 +2489,37 @@
     });
 
     // Evento: desplegar u ocultar el menú único de Administración
+    function exportarTablaExcel(filas, nombreBase, nombreHoja) {
+      if (typeof XLSX !== 'undefined' && XLSX.utils) {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(filas);
+        const colWidths = (filas[0] || []).map((_, colIdx) => {
+          const maxLen = filas.reduce((m, row) => Math.max(m, String(row[colIdx] == null ? '' : row[colIdx]).length), 10);
+          return { wch: Math.min(48, maxLen + 3) };
+        });
+        ws['!cols'] = colWidths;
+        XLSX.utils.book_append_sheet(wb, ws, (nombreHoja || 'Datos').slice(0, 31));
+        const filename = `${nombreBase}.xlsx`;
+        XLSX.writeFile(wb, filename);
+        return filename;
+      }
+
+      const csvContent = '\uFEFFsep=;\r\n' + filas.map(f =>
+        f.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(';')
+      ).join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const filename = `${nombreBase}.csv`;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      return filename;
+    }
+
     btnExportarInventarioCsv.addEventListener('click', () => {
       const hoy = new Date();
       const mesActualKey = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
@@ -1684,21 +2548,9 @@
         ]);
       });
 
-      const csvContent = '\uFEFF' + filas.map(f =>
-        f.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(',')
-      ).join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `inventario_disponible_${hoy.toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      mostrarAvisoEscaner(`Inventario exportado a Excel: inventario_disponible_${hoy.toISOString().slice(0, 10)}.csv`, false);
+      const nombreBase = `inventario_disponible_${hoy.toISOString().slice(0, 10)}`;
+      const archivoFinal = exportarTablaExcel(filas, nombreBase, 'Inventario');
+      mostrarAvisoEscaner(`Inventario exportado a Excel: ${archivoFinal}`, false);
     });
 
     // Control de acceso con Firebase Authentication y sincronización Firestore
@@ -1733,7 +2585,9 @@
             configSeguridad = data.configSeguridad;
           }
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ productos, correlativos, historialConsumo, operarios, configSeguridad }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              productos, correlativos, historialConsumo, operarios, configSeguridad
+            }));
           } catch (e) {}
           renderOperarios();
           render();
@@ -1744,6 +2598,39 @@
       }, () => {
         actualizarBadgeNube('error');
       });
+
+      if (docRefErp) {
+        if (unsuscribeFirestoreErp) unsuscribeFirestoreErp();
+        unsuscribeFirestoreErp = docRefErp.onSnapshot((doc) => {
+          if (doc.exists) {
+            const data = doc.data();
+            if (Array.isArray(data.clientes)) clientes = data.clientes;
+            if (Array.isArray(data.ordenes)) ordenes = data.ordenes;
+            if (Array.isArray(data.pagos)) pagos = data.pagos;
+            if (typeof data.correlativoOT === 'number') correlativoOT = data.correlativoOT;
+            if (data.tarifasGenerales && typeof data.tarifasGenerales === 'object') {
+              tarifasGenerales = data.tarifasGenerales;
+            }
+            if (data.configEmpresa && typeof data.configEmpresa === 'object') {
+              configEmpresa = { ...configEmpresa, ...data.configEmpresa };
+              if (!Array.isArray(configEmpresa.bancos)) configEmpresa.bancos = [];
+            }
+            guardarEstadoModulosLocal({ soloLocal: true });
+            if (typeof renderTarifasGenerales === 'function') renderTarifasGenerales();
+            if (typeof renderClientes === 'function') renderClientes();
+            if (typeof renderOrdenes === 'function') renderOrdenes();
+            if (typeof renderProduccion === 'function') renderProduccion();
+            if (typeof renderCuentas === 'function') renderCuentas();
+            if (typeof renderHistorialCuentas === 'function') renderHistorialCuentas();
+            if (typeof cargarFormEmpresa === 'function') cargarFormEmpresa();
+            actualizarBadgeNube('ok');
+          } else {
+            guardarEstadoModulosLocal();
+          }
+        }, () => {
+          actualizarBadgeNube('error');
+        });
+      }
     }
 
     if (firebaseAuth) {
@@ -1756,6 +2643,10 @@
           if (unsuscribeFirestore) {
             unsuscribeFirestore();
             unsuscribeFirestore = null;
+          }
+          if (unsuscribeFirestoreErp) {
+            unsuscribeFirestoreErp();
+            unsuscribeFirestoreErp = null;
           }
           bloquearApp();
         }
@@ -1833,7 +2724,19 @@
       inputPinAdmin.focus();
     });
 
+    let accionPendientePin = null;
+
+    function solicitarPinAdmin(callback) {
+      accionPendientePin = callback;
+      inputPinAdmin.value = '';
+      errorPinAdmin.classList.add('hidden');
+      modalPinAdmin.classList.remove('hidden');
+      modalPinAdmin.classList.add('flex');
+      inputPinAdmin.focus();
+    }
+
     btnCancelarPin.addEventListener('click', () => {
+      accionPendientePin = null;
       modalPinAdmin.classList.add('hidden');
       modalPinAdmin.classList.remove('flex');
     });
@@ -1841,10 +2744,16 @@
     formPinAdmin.addEventListener('submit', (e) => {
       e.preventDefault();
       if (inputPinAdmin.value === configSeguridad.pinAdmin) {
-        adminDesbloqueado = true;
+        const cb = accionPendientePin;
+        accionPendientePin = null;
         modalPinAdmin.classList.add('hidden');
         modalPinAdmin.classList.remove('flex');
-        abrirCerrarAdmin();
+        if (typeof cb === 'function') {
+          cb();
+        } else {
+          adminDesbloqueado = true;
+          abrirCerrarAdmin();
+        }
       } else {
         errorPinAdmin.textContent = 'PIN incorrecto.';
         errorPinAdmin.classList.remove('hidden');
@@ -2204,21 +3113,8 @@
         ]);
       });
 
-      const csvContent = '﻿' + filas.map(f =>
-        f.map(campo => `"${String(campo).replace(/"/g, '""')}"`).join(',')
-      ).join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `historial_consumo_${mesActivo}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      avisoHistorial.textContent = `Archivo Excel (.csv) descargado: historial_consumo_${mesActivo}.csv`;
+      const archivoFinal = exportarTablaExcel(filas, `historial_consumo_${mesActivo}`, 'Historial');
+      avisoHistorial.textContent = `Archivo Excel descargado: ${archivoFinal}`;
       avisoHistorial.classList.remove('hidden');
     });
 
@@ -2306,6 +3202,2134 @@
       guardarEstado();
       renderOperarios();
     });
+
+    // =========================================================================
+    // MÓDULOS DE PRODUCCIÓN, ÓRDENES DE TRABAJO (OT), CLIENTES Y TARIFAS
+    // =========================================================================
+    let moduloActivo = 'inventario';
+    const vistaInventarioEl = document.getElementById('vista-inventario');
+    const vistaOrdenesEl = document.getElementById('vista-ordenes');
+    const vistaProduccionEl = document.getElementById('vista-produccion');
+    const vistaCuentasEl = document.getElementById('vista-cuentas');
+    const vistaClientesEl = document.getElementById('vista-clientes');
+
+    function cambiarModulo(nombre) {
+      moduloActivo = nombre;
+      const mapa = {
+        inventario: vistaInventarioEl,
+        ordenes: vistaOrdenesEl,
+        produccion: vistaProduccionEl,
+        cuentas: vistaCuentasEl,
+        clientes: vistaClientesEl
+      };
+      Object.entries(mapa).forEach(([k, el]) => {
+        if (!el) return;
+        el.classList.toggle('hidden', k !== nombre);
+      });
+      if (contenedorAdmin) {
+        contenedorAdmin.classList.toggle('hidden', nombre !== 'inventario');
+      }
+      document.querySelectorAll('button[data-modulo-tab]').forEach(btn => {
+        const activo = btn.dataset.moduloTab === nombre;
+        btn.classList.toggle('bg-slate-900', activo);
+        btn.classList.toggle('text-white', activo);
+        btn.classList.toggle('text-slate-600', !activo);
+        btn.classList.toggle('hover:bg-slate-100', !activo);
+      });
+    }
+
+    document.querySelectorAll('button[data-modulo-tab]').forEach(btn => {
+      btn.addEventListener('click', () => cambiarModulo(btn.dataset.moduloTab));
+    });
+
+    // Si el usuario hace clic en Administración en la barra superior mientras está en otra pestaña, volver a Inventario
+    document.getElementById('btn-ir-admin').addEventListener('click', () => {
+      if (moduloActivo !== 'inventario') cambiarModulo('inventario');
+    });
+
+    function generarIdUnico(prefijo) {
+      return `${prefijo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function formatearSoles(monto) {
+      const n = Number(monto || 0);
+      return `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function normalizarTexto(val) {
+      return String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[áàäâ]/g, 'a')
+        .replace(/[éèëê]/g, 'e')
+        .replace(/[íìïî]/g, 'i')
+        .replace(/[óòöô]/g, 'o')
+        .replace(/[úùüû]/g, 'u')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function normalizarTelefonoPeru(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('51') && digits.length >= 11) return digits.slice(2);
+      return digits;
+    }
+
+    function nombreVisibleCliente(cli) {
+      if (!cli) return 'Cliente no disponible';
+      const bn = (cli.businessName || '').trim();
+      if (bn) return bn;
+      const ct = (cli.contact || '').trim();
+      return ct || 'Cliente sin nombre';
+    }
+
+    function nombreClientePorId(clientId) {
+      const cli = clientes.find(c => c.id === clientId);
+      return nombreVisibleCliente(cli);
+    }
+
+    // --- Tarifas de venta por millar (Administración) ---
+    const btnToggleTarifas = document.getElementById('btn-toggle-tarifas');
+    const iconoToggleTarifas = document.getElementById('icono-toggle-tarifas');
+    const panelTarifas = document.getElementById('panel-tarifas');
+    const camposTarifasGenerales = document.getElementById('campos-tarifas-generales');
+    const formTarifasGenerales = document.getElementById('form-tarifas-generales');
+    const avisoTarifas = document.getElementById('aviso-tarifas');
+
+    function renderTarifasGenerales() {
+      if (!camposTarifasGenerales) return;
+      camposTarifasGenerales.innerHTML = SERVICE_TARIFF_DEFINITIONS.map(def => {
+        const val = tarifasGenerales[def.key] != null ? tarifasGenerales[def.key] : '';
+        const unitHint = val !== '' && Number(val) >= 0
+          ? `S/ ${(Number(val) / 1000).toFixed(4)} por unidad`
+          : 'Sin tarifa base';
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+            <label for="tarifa-gen-${def.key}" class="block text-xs font-semibold text-slate-700 mb-1">${def.label}</label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-500">S/</span>
+              <input id="tarifa-gen-${def.key}" data-tarifa-gen-key="${def.key}" type="number" step="0.01" min="0" value="${val}" placeholder="0.00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white" />
+              <span class="text-[11px] text-slate-500 whitespace-nowrap">/ millar</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">${unitHint}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    btnToggleTarifas.addEventListener('click', () => {
+      const estaOculto = panelTarifas.classList.contains('hidden');
+      panelTarifas.classList.toggle('hidden');
+      btnToggleTarifas.setAttribute('aria-expanded', estaOculto ? 'true' : 'false');
+      iconoToggleTarifas.textContent = estaOculto ? 'Ocultar' : 'Mostrar';
+      if (estaOculto) {
+        avisoTarifas.classList.add('hidden');
+    
+        renderTarifasGenerales();
+      }
+    });
+
+    formTarifasGenerales.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nuevas = {};
+      SERVICE_TARIFF_DEFINITIONS.forEach(def => {
+        const inp = document.getElementById(`tarifa-gen-${def.key}`);
+        if (inp && inp.value.trim() !== '') {
+          const num = parseFloat(inp.value);
+          if (Number.isFinite(num) && num >= 0) nuevas[def.key] = num;
+        }
+      });
+      tarifasGenerales = nuevas;
+      guardarEstadoModulosLocal();
+      renderTarifasGenerales();
+      avisoTarifas.textContent = 'Tarifas guardadas y sincronizadas.';
+      avisoTarifas.classList.remove('hidden');
+    });
+
+    // --- Clientes ---
+    let vistaTablaClientes = false;
+    let clienteEditandoId = null;
+    let confirmarEliminarClienteId = null;
+
+    const inputBuscarClientes = document.getElementById('input-buscar-clientes');
+    const contadorClientesEl = document.getElementById('contador-clientes');
+    const listaClientesTarjetas = document.getElementById('lista-clientes-tarjetas');
+    const tablaClientesContenedor = document.getElementById('tabla-clientes-contenedor');
+    const tablaClientesBody = document.getElementById('tabla-clientes-body');
+    const btnToggleVistaClientes = document.getElementById('btn-toggle-vista-clientes');
+    const btnNuevoCliente = document.getElementById('btn-nuevo-cliente');
+    const inputImportarClientesCsv = document.getElementById('input-importar-clientes-csv');
+    const avisoClientesEl = document.getElementById('aviso-clientes');
+
+    const modalCliente = document.getElementById('modal-cliente');
+    const tituloModalCliente = document.getElementById('titulo-modal-cliente');
+    const formCliente = document.getElementById('form-cliente');
+    const camposTarifasCliente = document.getElementById('campos-tarifas-cliente');
+    const errorModalCliente = document.getElementById('error-modal-cliente');
+
+    function mostrarAvisoClientes(msg) {
+      avisoClientesEl.textContent = msg;
+      avisoClientesEl.classList.remove('hidden');
+      setTimeout(() => avisoClientesEl.classList.add('hidden'), 5000);
+    }
+
+    function abrirModalCliente(cli) {
+      clienteEditandoId = cli ? cli.id : null;
+      tituloModalCliente.textContent = cli ? 'Editar Cliente' : 'Nuevo Cliente';
+      document.getElementById('cli-nombre').value = cli ? (cli.businessName || '') : '';
+      document.getElementById('cli-ruc').value = cli ? (cli.ruc || '') : '';
+      document.getElementById('cli-contacto').value = cli ? (cli.contact || '') : '';
+      document.getElementById('cli-telefono').value = cli ? (cli.phone || '') : '';
+      document.getElementById('cli-provincia').value = cli ? (cli.province || '') : '';
+      document.getElementById('cli-direccion').value = cli ? (cli.address || '') : '';
+      document.getElementById('cli-galeria').value = cli ? (cli.gallery || '') : '';
+      document.getElementById('cli-notas').value = cli ? (cli.notes || '') : '';
+
+      const tarifasCli = (cli && cli.serviceTariffsPerThousand) ? cli.serviceTariffsPerThousand : {};
+      camposTarifasCliente.innerHTML = SERVICE_TARIFF_DEFINITIONS.map(def => `
+        <div>
+          <label for="cli-tarifa-${def.key}" class="block text-[11px] font-semibold text-slate-600 mb-0.5">${def.label} (S/ x millar)</label>
+          <input id="cli-tarifa-${def.key}" type="number" step="0.01" min="0" value="${tarifasCli[def.key] != null ? tarifasCli[def.key] : ''}" placeholder="Tarifa general" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+        </div>
+      `).join('');
+
+      errorModalCliente.classList.add('hidden');
+      modalCliente.classList.remove('hidden');
+      modalCliente.classList.add('flex');
+    }
+
+    function cerrarModalCliente() {
+      modalCliente.classList.add('hidden');
+      modalCliente.classList.remove('flex');
+      clienteEditandoId = null;
+    }
+
+    document.getElementById('btn-cerrar-modal-cliente').addEventListener('click', cerrarModalCliente);
+    document.getElementById('btn-cancelar-cliente').addEventListener('click', cerrarModalCliente);
+    btnNuevoCliente.addEventListener('click', () => abrirModalCliente(null));
+
+    btnToggleVistaClientes.addEventListener('click', () => {
+      vistaTablaClientes = !vistaTablaClientes;
+      btnToggleVistaClientes.textContent = vistaTablaClientes ? 'Vista tarjetas' : 'Vista tabla';
+      renderClientes();
+    });
+
+    formCliente.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bn = document.getElementById('cli-nombre').value.trim();
+      const contact = document.getElementById('cli-contacto').value.trim();
+      if (!bn && !contact) {
+        errorModalCliente.textContent = 'Ingresa el Nombre Comercial o el Contacto.';
+        errorModalCliente.classList.remove('hidden');
+        return;
+      }
+      const tarifas = {};
+      SERVICE_TARIFF_DEFINITIONS.forEach(def => {
+        const inp = document.getElementById(`cli-tarifa-${def.key}`);
+        if (inp && inp.value.trim() !== '') {
+          const val = parseFloat(inp.value);
+          if (Number.isFinite(val) && val >= 0) tarifas[def.key] = val;
+        }
+      });
+      const obj = {
+        id: clienteEditandoId || generarIdUnico('cli'),
+        businessName: bn || contact,
+        ruc: document.getElementById('cli-ruc').value.trim(),
+        contact: contact,
+        phone: normalizarTelefonoPeru(document.getElementById('cli-telefono').value),
+        province: document.getElementById('cli-provincia').value.trim(),
+        address: document.getElementById('cli-direccion').value.trim(),
+        gallery: document.getElementById('cli-galeria').value.trim(),
+        notes: document.getElementById('cli-notas').value.trim(),
+        serviceTariffsPerThousand: tarifas
+      };
+      if (clienteEditandoId) {
+        const idx = clientes.findIndex(c => c.id === clienteEditandoId);
+        if (idx !== -1) clientes[idx] = obj;
+      } else {
+        clientes.push(obj);
+      }
+      clientes.sort((a, b) => nombreVisibleCliente(a).localeCompare(nombreVisibleCliente(b)));
+      guardarEstadoModulosLocal();
+      cerrarModalCliente();
+      renderClientes();
+      renderOrdenes();
+      renderProduccion();
+      renderCuentas();
+    });
+
+    inputImportarClientesCsv.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length === 0) {
+          mostrarAvisoClientes('El archivo CSV está vacío.');
+          return;
+        }
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const parseLine = (line) => line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        const header = parseLine(lines[0]).map(normalizarTexto);
+        const hasHeader = header.some(h => h.includes('nombre') || h.includes('business') || h === 'ruc');
+        const startIdx = hasHeader ? 1 : 0;
+        const findIdx = (aliases, def) => {
+          if (!hasHeader) return def;
+          const idx = header.findIndex(h => aliases.includes(h));
+          return idx === -1 ? def : idx;
+        };
+        const idxMap = {
+          name: findIdx(['nombrecomercial', 'razonsocial', 'empresa', 'businessname', 'nombre'], 0),
+          ruc: findIdx(['ruc'], 1),
+          contact: findIdx(['contacto', 'contact'], 2),
+          phone: findIdx(['telefono', 'celular', 'phone'], 3),
+          address: findIdx(['direccion', 'address'], 4),
+          province: findIdx(['provincia', 'province'], 5),
+          gallery: findIdx(['galeria', 'gallery'], 6),
+          notes: findIdx(['observaciones', 'notas', 'notes'], 7)
+        };
+        let importados = 0;
+        for (let i = startIdx; i < lines.length; i++) {
+          const cols = parseLine(lines[i]);
+          const bn = cols[idxMap.name] || '';
+          const ct = cols[idxMap.contact] || '';
+          if (!bn && !ct) continue;
+          clientes.push({
+            id: generarIdUnico('cli'),
+            businessName: bn || ct,
+            ruc: cols[idxMap.ruc] || '',
+            contact: ct,
+            phone: normalizarTelefonoPeru(cols[idxMap.phone] || ''),
+            address: cols[idxMap.address] || '',
+            province: cols[idxMap.province] || '',
+            gallery: cols[idxMap.gallery] || '',
+            notes: cols[idxMap.notes] || '',
+            serviceTariffsPerThousand: {}
+          });
+          importados++;
+        }
+        clientes.sort((a, b) => nombreVisibleCliente(a).localeCompare(nombreVisibleCliente(b)));
+        guardarEstadoModulosLocal();
+        renderClientes();
+        mostrarAvisoClientes(`Importados ${importados} clientes desde CSV.`);
+        inputImportarClientesCsv.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    // --- Helpers visuales de Órdenes / Producción / Cuentas / Clientes ---
+    function vIco(n) {
+      const p = {
+        user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+        pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+        cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>',
+        chev: '<path d="M9 18l6-6-6-6"/>'
+      };
+      return '<svg class="v-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[n] || '') + '</svg>';
+    }
+    function vVacio(msg) {
+      return '<div class="v-empty">' + vIco('inbox') + '<p>' + msg + '</p></div>';
+    }
+    function vInicial(txt) {
+      return (String(txt || '?').trim().charAt(0) || '?').toUpperCase();
+    }
+    function vEntregaVencida(ot) {
+      if (!ot || !ot.dueDate || ot.status === 'terminado') return false;
+      const d = new Date(ot.dueDate);
+      if (isNaN(d.getTime())) return false;
+      const h = new Date(); h.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
+      return d.getTime() < h.getTime();
+    }
+
+    function renderClientes() {
+      const badgeCli = document.getElementById('badge-count-cli');
+      if (badgeCli) badgeCli.textContent = clientes.length;
+      const q = normalizarTexto(inputBuscarClientes ? inputBuscarClientes.value : '');
+      const filtrados = clientes.filter(c => {
+        if (!q) return true;
+        const txt = [c.businessName, c.ruc, c.contact, c.phone, c.address, c.province, c.gallery].map(normalizarTexto).join('');
+        return txt.includes(q);
+      });
+      if (contadorClientesEl) {
+        contadorClientesEl.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'cliente' : 'clientes'}`;
+      }
+      if (!listaClientesTarjetas || !tablaClientesContenedor) return;
+
+      listaClientesTarjetas.classList.toggle('hidden', vistaTablaClientes);
+      tablaClientesContenedor.classList.toggle('hidden', !vistaTablaClientes);
+
+      if (filtrados.length === 0) {
+        const emptyHtml = vVacio('No hay clientes registrados que coincidan.');
+        listaClientesTarjetas.innerHTML = emptyHtml;
+        tablaClientesBody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Sin clientes para mostrar.</td></tr>';
+        return;
+      }
+
+      listaClientesTarjetas.innerHTML = filtrados.map(c => {
+        const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
+        const ubic = [c.province, c.address, c.gallery].filter(Boolean).join(' · ');
+        const confirmando = confirmarEliminarClienteId === c.id;
+        return `
+          <article class="v-card plain">
+            <div class="v-card-top">
+              <div class="v-who">
+                <span class="v-avatar">${vInicial(nombreVisibleCliente(c))}</span>
+                <div style="min-width:0">
+                  <h3 class="v-title">${nombreVisibleCliente(c)}</h3>
+                  ${c.ruc ? `<span class="v-code-soft">RUC ${c.ruc}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <ul class="v-lines">
+              <li><span class="ico">${vIco('user')}</span><span class="${c.contact ? '' : 'off'}">${c.contact ? c.contact : 'Sin contacto'}</span></li>
+              <li><span class="ico">${vIco('phone')}</span><span class="${tel ? '' : 'off'}">${tel ? `+51 ${tel}` : 'Sin teléfono'}</span></li>
+              ${ubic ? `<li><span class="ico">${vIco('pin')}</span><span>${ubic}</span></li>` : ''}
+            </ul>
+            ${c.notes ? `<p class="v-note">${c.notes}</p>` : ''}
+            <div class="v-actions">
+              ${tel ? `<a href="https://wa.me/51${tel}?text=." target="_blank" rel="noopener" class="v-act v-act-wa">WhatsApp</a>` : ''}
+              ${tel ? `<a href="tel:+51${tel}" class="v-act v-act-soft">Llamar</a>` : ''}
+              <button type="button" data-cli-editar="${c.id}" class="v-act v-act-soft">Editar</button>
+              ${confirmando
+                ? `<button type="button" data-cli-eliminar-ok="${c.id}" class="v-act v-act-danger-solid ml-auto">Confirmar</button>
+                   <button type="button" data-cli-eliminar-cancel="1" class="v-act v-act-text">Cancelar</button>`
+                : `<button type="button" data-cli-eliminar="${c.id}" class="v-act v-act-danger ml-auto">Eliminar</button>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      tablaClientesBody.innerHTML = filtrados.map(c => {
+        const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
+        const ubic = [c.province, c.address].filter(Boolean).join(', ') || '—';
+        return `
+          <tr>
+            <td class="px-4 py-3 font-semibold text-slate-900">${nombreVisibleCliente(c)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600">${c.ruc || '—'}</td>
+            <td class="px-4 py-3 text-slate-700">${c.contact || '—'}</td>
+            <td class="px-4 py-3 text-slate-700">${tel ? `+51 ${tel}` : '—'}</td>
+            <td class="px-4 py-3 text-slate-600">${ubic}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              ${tel ? `<a href="https://wa.me/51${tel}?text=." target="_blank" rel="noopener" class="v-act v-act-sm v-act-wa">WA</a>` : ''}
+              <button type="button" data-cli-editar="${c.id}" class="v-act v-act-sm v-act-soft">Editar</button>
+              <button type="button" data-cli-eliminar-ok="${c.id}" class="v-act v-act-sm v-act-danger">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    inputBuscarClientes.addEventListener('input', renderClientes);
+
+    vistaClientesEl.addEventListener('click', (e) => {
+      const btnEdit = e.target.closest('button[data-cli-editar]');
+      if (btnEdit) {
+        const cli = clientes.find(c => c.id === btnEdit.dataset.cliEditar);
+        if (cli) abrirModalCliente(cli);
+        return;
+      }
+      const btnDel = e.target.closest('button[data-cli-eliminar]');
+      if (btnDel) {
+        confirmarEliminarClienteId = btnDel.dataset.cliEliminar;
+        renderClientes();
+        return;
+      }
+      const btnCancel = e.target.closest('button[data-cli-eliminar-cancel]');
+      if (btnCancel) {
+        confirmarEliminarClienteId = null;
+        renderClientes();
+        return;
+      }
+      const btnDelOk = e.target.closest('button[data-cli-eliminar-ok]');
+      if (btnDelOk) {
+        const id = btnDelOk.dataset.cliEliminarOk;
+        clientes = clientes.filter(c => c.id !== id);
+        confirmarEliminarClienteId = null;
+        guardarEstadoModulosLocal();
+        renderClientes();
+      }
+    });
+
+    // --- Órdenes de Trabajo (OT) y Producción ---
+    let otEditandoId = null;
+    let prodEstadoFiltro = 'TODOS';
+    let confirmarEliminarOtId = null;
+
+    const modalOt = document.getElementById('modal-ot');
+    const tituloModalOt = document.getElementById('titulo-modal-ot');
+    const formOt = document.getElementById('form-ot');
+    const otClienteSel = document.getElementById('ot-cliente');
+    const otOperarioSel = document.getElementById('ot-operario');
+    const otServicioSel = document.getElementById('ot-servicio');
+    const otWrapLamStandalone = document.getElementById('ot-wrap-lam-standalone');
+    const otAcabadosImpresion = document.getElementById('ot-acabados-impresion');
+    const otCostoBaseInp = document.getElementById('ot-costo-base');
+    const otTotalPreview = document.getElementById('ot-total-preview');
+    const errorModalOt = document.getElementById('error-modal-ot');
+
+    function etiquetaEstadoOt(status) {
+      return ({
+        pendiente: 'Pendiente',
+        en_proceso: 'Materiales entregados',
+        impresion: 'Impresión',
+        acabado: 'Acabado',
+        terminado: 'Terminado'
+      })[status] || 'Pendiente';
+    }
+
+    function claseEstadoOt(status) {
+      return ({
+        pendiente: 'bg-amber-100 text-amber-800 border-amber-200',
+        en_proceso: 'bg-blue-100 text-blue-800 border-blue-200',
+        impresion: 'bg-violet-100 text-violet-800 border-violet-200',
+        acabado: 'bg-orange-100 text-orange-800 border-orange-200',
+        terminado: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      })[status] || 'bg-slate-100 text-slate-700';
+    }
+
+    function tieneAcabado(ot) {
+      return ot.serviceType === 'plastificado' ||
+        ot.serviceType === 'troquelado' ||
+        ot.serviceType === 'corte' ||
+        Boolean(ot.laminationType) ||
+        ot.laminationCost != null ||
+        ot.dieCuttingCost != null ||
+        ot.cuttingCost != null;
+    }
+
+    function siguienteEstadoOt(ot) {
+      if (ot.serviceType === 'impresion') {
+        if (ot.status === 'pendiente') return 'en_proceso';
+        if (ot.status === 'en_proceso') return 'impresion';
+        if (ot.status === 'impresion') return tieneAcabado(ot) ? 'acabado' : 'terminado';
+        if (ot.status === 'acabado') return 'terminado';
+        return null;
+      }
+      if (ot.serviceType !== 'impresion' && tieneAcabado(ot)) {
+        if (ot.status === 'pendiente') return 'acabado';
+        if (ot.status === 'acabado') return 'terminado';
+        return null;
+      }
+      return null;
+    }
+
+    function anteriorEstadoOt(ot) {
+      if (ot.serviceType === 'impresion') {
+        if (ot.status === 'en_proceso') return 'pendiente';
+        if (ot.status === 'impresion') return 'en_proceso';
+        if (ot.status === 'acabado') return 'impresion';
+        if (ot.status === 'terminado') return tieneAcabado(ot) ? 'acabado' : 'impresion';
+        return null;
+      }
+      if (ot.serviceType !== 'impresion' && tieneAcabado(ot)) {
+        if (ot.status === 'acabado') return 'pendiente';
+        if (ot.status === 'terminado') return 'acabado';
+        return null;
+      }
+      return null;
+    }
+
+    function etiquetaServicioOt(ot) {
+      const lamMap = { mate: 'Mate', brillo: 'Brillo', high_gloss: 'High Gloss' };
+      if (ot.serviceType === 'plastificado') {
+        return ot.laminationType ? `Plastificado ${lamMap[ot.laminationType] || ot.laminationType}` : 'Plastificado';
+      }
+      if (ot.serviceType === 'troquelado') return 'Troquelado';
+      if (ot.serviceType === 'corte') return 'Corte';
+      const parts = ['Impresión'];
+      if (ot.laminationType) parts.push(`Plastificado ${lamMap[ot.laminationType] || ot.laminationType}`);
+      if (ot.dieCuttingCost != null) parts.push('Troquelado');
+      if (ot.cuttingCost != null) parts.push('Corte');
+      return parts.join(' + ');
+    }
+
+    function codigoOt(ot) {
+      const n = ot.workOrderNumber || 0;
+      return `OT-${String(n).padStart(3, '0')}`;
+    }
+
+    function actualizarVisibilidadServicioOt() {
+      const srv = otServicioSel.value;
+      otWrapLamStandalone.classList.toggle('hidden', srv !== 'plastificado');
+      otAcabadosImpresion.classList.toggle('hidden', srv !== 'impresion');
+      recalcularPreviewTotalOt();
+    }
+
+    function recalcularPreviewTotalOt() {
+      const base = parseFloat(otCostoBaseInp.value) || 0;
+      let extras = 0;
+      if (otServicioSel.value === 'impresion') {
+        if (document.getElementById('ot-chk-lam').checked) extras += parseFloat(document.getElementById('ot-lam-costo').value) || 0;
+        if (document.getElementById('ot-chk-troq').checked) extras += parseFloat(document.getElementById('ot-troq-costo').value) || 0;
+        if (document.getElementById('ot-chk-corte').checked) extras += parseFloat(document.getElementById('ot-corte-costo').value) || 0;
+      }
+      otTotalPreview.textContent = formatearSoles(base + extras);
+    }
+
+    function calcularTarifaSugerida() {
+      const cli = clientes.find(c => c.id === otClienteSel.value);
+      const cant = parseFloat((document.getElementById('ot-cantidad').value || '').replace(/,/g, '.')) || 0;
+      if (cant <= 0) return;
+      const srv = otServicioSel.value;
+      const keyFor = (k) => {
+        const rate = (cli && cli.serviceTariffsPerThousand && cli.serviceTariffsPerThousand[k] != null)
+          ? cli.serviceTariffsPerThousand[k]
+          : tarifasGenerales[k];
+        return rate != null ? Number((rate * cant / 1000).toFixed(2)) : null;
+      };
+      let key = srv;
+      if (srv === 'plastificado') key = `plastificado_${document.getElementById('ot-lam-standalone').value}`;
+      const monto = keyFor(key);
+      if (monto != null) otCostoBaseInp.value = monto;
+
+      if (srv === 'impresion') {
+        if (document.getElementById('ot-chk-lam').checked) {
+          const lamM = keyFor(`plastificado_${document.getElementById('ot-lam-tipo').value}`);
+          if (lamM != null) document.getElementById('ot-lam-costo').value = lamM;
+        }
+        if (document.getElementById('ot-chk-troq').checked) {
+          const tM = keyFor('troquelado');
+          if (tM != null) document.getElementById('ot-troq-costo').value = tM;
+        }
+        if (document.getElementById('ot-chk-corte').checked) {
+          const cM = keyFor('corte');
+          if (cM != null) document.getElementById('ot-corte-costo').value = cM;
+        }
+      }
+      recalcularPreviewTotalOt();
+    }
+
+    const otClienteBuscar = document.getElementById('ot-cliente-buscar');
+    const otClienteDropdown = document.getElementById('ot-cliente-dropdown');
+    const btnOtClienteLimpiar = document.getElementById('btn-ot-cliente-limpiar');
+    const otAcabadosCuerpo = document.getElementById('ot-acabados-cuerpo');
+    const iconoToggleAcabadosOt = document.getElementById('icono-toggle-acabados-ot');
+    const badgeAcabadosActivos = document.getElementById('badge-acabados-activos');
+
+    function toggleAcabadosOt(mostrar) {
+      otAcabadosCuerpo.classList.toggle('hidden', !mostrar);
+      iconoToggleAcabadosOt.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+    }
+
+    function actualizarBadgeAcabados() {
+      const n = ['ot-chk-lam', 'ot-chk-troq', 'ot-chk-corte'].filter(id => document.getElementById(id).checked).length;
+      if (n > 0) {
+        badgeAcabadosActivos.textContent = n === 1 ? '1 activo' : `${n} activos`;
+        badgeAcabadosActivos.classList.remove('hidden');
+      } else {
+        badgeAcabadosActivos.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('btn-toggle-acabados-ot').addEventListener('click', () => {
+      toggleAcabadosOt(otAcabadosCuerpo.classList.contains('hidden'));
+    });
+
+    function renderDropdownClientesOt(filtroTexto) {
+      const q = normalizarTexto(filtroTexto);
+      const lista = clientes.filter(c => {
+        if (!q) return true;
+        return normalizarTexto([nombreVisibleCliente(c), c.contact, c.ruc].join(' ')).includes(q);
+      });
+      if (clientes.length === 0) {
+        otClienteDropdown.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-500">Primero registra un cliente en la pestaña Clientes.</div>';
+      } else if (lista.length === 0) {
+        otClienteDropdown.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-500">No se encontraron clientes con ese nombre.</div>';
+      } else {
+        otClienteDropdown.innerHTML = lista.slice(0, 60).map(c => `
+          <button type="button" data-ot-cli-id="${c.id}" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer">
+            <span class="font-semibold text-slate-800 truncate">${nombreVisibleCliente(c)}</span>
+            ${c.ruc ? `<span class="text-[11px] text-slate-400 shrink-0">RUC ${c.ruc}</span>` : ''}
+          </button>
+        `).join('');
+      }
+      otClienteDropdown.classList.remove('hidden');
+    }
+
+    otClienteBuscar.addEventListener('focus', () => renderDropdownClientesOt(otClienteBuscar.value));
+    otClienteBuscar.addEventListener('input', () => {
+      otClienteSel.value = '';
+      btnOtClienteLimpiar.classList.toggle('hidden', !otClienteBuscar.value);
+      renderDropdownClientesOt(otClienteBuscar.value);
+    });
+
+    btnOtClienteLimpiar.addEventListener('click', () => {
+      otClienteSel.value = '';
+      otClienteBuscar.value = '';
+      btnOtClienteLimpiar.classList.add('hidden');
+      otClienteBuscar.focus();
+      renderDropdownClientesOt('');
+    });
+
+    otClienteDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-ot-cli-id]');
+      if (!btn) return;
+      const cli = clientes.find(c => c.id === btn.dataset.otCliId);
+      if (!cli) return;
+      otClienteSel.value = cli.id;
+      otClienteBuscar.value = nombreVisibleCliente(cli);
+      btnOtClienteLimpiar.classList.remove('hidden');
+      otClienteDropdown.classList.add('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#ot-cliente-combobox')) {
+        otClienteDropdown.classList.add('hidden');
+      }
+    });
+
+    function abrirModalOt(ot) {
+      otEditandoId = ot ? ot.id : null;
+      tituloModalOt.textContent = ot ? `Editar ${codigoOt(ot)}` : 'Nueva Orden de Trabajo';
+      otOperarioSel.innerHTML = '<option value="">Sin asignar</option>' +
+        operarios.map(op => `<option value="${op}">${op}</option>`).join('');
+      otClienteDropdown.classList.add('hidden');
+
+      if (ot) {
+        otClienteSel.value = ot.clientId || '';
+        otClienteBuscar.value = ot.clientId ? nombreClientePorId(ot.clientId) : '';
+        btnOtClienteLimpiar.classList.toggle('hidden', !otClienteSel.value);
+        otOperarioSel.value = ot.assignedTo || '';
+        document.getElementById('ot-descripcion').value = ot.description || '';
+        otServicioSel.value = ot.serviceType || 'impresion';
+        document.getElementById('ot-lam-standalone').value = ot.laminationType || 'mate';
+        document.getElementById('ot-cantidad').value = ot.quantity || '';
+        document.getElementById('ot-tamano').value = ot.size || '';
+        document.getElementById('ot-placas').value = ot.plateQuantity || '';
+        document.getElementById('ot-formato').value = ot.format || '';
+        document.getElementById('ot-papel').value = ot.paperSupply || '';
+        const dias = ot.dueDate ? Math.max(0, Math.round((ot.dueDate - ot.createdAt) / 86400000)) : 2;
+        document.getElementById('ot-dias-entrega').value = dias;
+        const finishSum = (ot.laminationCost || 0) + (ot.dieCuttingCost || 0) + (ot.cuttingCost || 0);
+        const base = ot.serviceType === 'impresion' ? Math.max(0, (ot.cost || 0) - finishSum) : (ot.cost || 0);
+        otCostoBaseInp.value = base || '';
+        document.getElementById('ot-notas').value = ot.notes || '';
+        document.getElementById('ot-chk-lam').checked = Boolean(ot.laminationType);
+        document.getElementById('ot-lam-tipo').value = ot.laminationType || 'mate';
+        document.getElementById('ot-lam-costo').value = ot.laminationCost != null ? ot.laminationCost : '';
+        document.getElementById('ot-chk-troq').checked = ot.dieCuttingCost != null;
+        document.getElementById('ot-troq-cant').value = ot.dieCuttingQuantity || '';
+        document.getElementById('ot-troq-costo').value = ot.dieCuttingCost != null ? ot.dieCuttingCost : '';
+        document.getElementById('ot-chk-corte').checked = ot.cuttingCost != null;
+        document.getElementById('ot-corte-cant').value = ot.cuttingQuantity || '';
+        document.getElementById('ot-corte-costo').value = ot.cuttingCost != null ? ot.cuttingCost : '';
+        const tieneAcab = Boolean(ot.laminationType) || ot.dieCuttingCost != null || ot.cuttingCost != null;
+        toggleAcabadosOt(tieneAcab);
+      } else {
+        formOt.reset();
+        otClienteSel.value = '';
+        otClienteBuscar.value = '';
+        btnOtClienteLimpiar.classList.add('hidden');
+        document.getElementById('ot-dias-entrega').value = '2';
+        toggleAcabadosOt(false);
+      }
+      actualizarBadgeAcabados();
+      errorModalOt.classList.add('hidden');
+      actualizarVisibilidadServicioOt();
+      modalOt.classList.remove('hidden');
+      modalOt.classList.add('flex');
+    }
+
+    function cerrarModalOt() {
+      modalOt.classList.add('hidden');
+      modalOt.classList.remove('flex');
+      otEditandoId = null;
+    }
+
+    document.getElementById('btn-nueva-ot').addEventListener('click', () => abrirModalOt(null));
+    document.getElementById('btn-cerrar-modal-ot').addEventListener('click', cerrarModalOt);
+    document.getElementById('btn-cancelar-ot').addEventListener('click', cerrarModalOt);
+    otServicioSel.addEventListener('change', actualizarVisibilidadServicioOt);
+    document.getElementById('btn-calcular-tarifa-ot').addEventListener('click', calcularTarifaSugerida);
+    ['ot-costo-base', 'ot-lam-costo', 'ot-troq-costo', 'ot-corte-costo', 'ot-chk-lam', 'ot-chk-troq', 'ot-chk-corte'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalcularPreviewTotalOt);
+      document.getElementById(id).addEventListener('change', () => { recalcularPreviewTotalOt(); actualizarBadgeAcabados(); });
+    });
+
+    formOt.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!otClienteSel.value) {
+        errorModalOt.textContent = 'Primero crea un cliente en la pestaña Clientes.';
+        errorModalOt.classList.remove('hidden');
+        return;
+      }
+      const desc = document.getElementById('ot-descripcion').value.trim();
+      if (!desc) return;
+      const now = Date.now();
+      const srv = otServicioSel.value;
+      const base = parseFloat(otCostoBaseInp.value) || 0;
+      const lamOn = srv === 'impresion' && document.getElementById('ot-chk-lam').checked;
+      const troqOn = srv === 'impresion' && document.getElementById('ot-chk-troq').checked;
+      const corteOn = srv === 'impresion' && document.getElementById('ot-chk-corte').checked;
+      const lamCost = lamOn ? (parseFloat(document.getElementById('ot-lam-costo').value) || 0) : null;
+      const troqCost = troqOn ? (parseFloat(document.getElementById('ot-troq-costo').value) || 0) : null;
+      const corteCost = corteOn ? (parseFloat(document.getElementById('ot-corte-costo').value) || 0) : null;
+      const totalCost = base + (lamCost || 0) + (troqCost || 0) + (corteCost || 0);
+      const dias = Math.max(0, parseInt(document.getElementById('ot-dias-entrega').value, 10) || 0);
+
+      const existente = otEditandoId ? ordenes.find(o => o.id === otEditandoId) : null;
+      const baseTime = existente ? existente.createdAt : now;
+      const otObj = {
+        id: existente ? existente.id : generarIdUnico('ot'),
+        workOrderNumber: existente ? existente.workOrderNumber : correlativoOT++,
+        clientId: otClienteSel.value,
+        assignedTo: otOperarioSel.value || null,
+        description: desc,
+        status: existente ? existente.status : 'pendiente',
+        serviceType: srv,
+        laminationType: srv === 'plastificado'
+          ? document.getElementById('ot-lam-standalone').value
+          : (lamOn ? document.getElementById('ot-lam-tipo').value : null),
+        laminationCost: lamCost,
+        dieCuttingCost: troqCost,
+        dieCuttingQuantity: troqOn ? (document.getElementById('ot-troq-cant').value.trim() || null) : null,
+        cuttingCost: corteCost,
+        cuttingQuantity: corteOn ? (document.getElementById('ot-corte-cant').value.trim() || null) : null,
+        quantity: document.getElementById('ot-cantidad').value.trim() || null,
+        size: document.getElementById('ot-tamano').value.trim() || null,
+        plateQuantity: document.getElementById('ot-placas').value.trim() || null,
+        format: document.getElementById('ot-formato').value || null,
+        paperSupply: document.getElementById('ot-papel').value || null,
+        dueDate: baseTime + dias * 86400000,
+        cost: totalCost,
+        investmentAmount: existente ? existente.investmentAmount : null,
+        notes: document.getElementById('ot-notas').value.trim() || null,
+        paid: existente ? Boolean(existente.paid) : false,
+        paidAt: existente ? existente.paidAt : null,
+        createdAt: baseTime,
+        updatedAt: now,
+        finishedAt: existente ? existente.finishedAt : null
+      };
+
+      if (existente) {
+        const idx = ordenes.findIndex(o => o.id === existente.id);
+        if (idx !== -1) ordenes[idx] = otObj;
+      } else {
+        ordenes.unshift(otObj);
+      }
+      guardarEstadoModulosLocal();
+      cerrarModalOt();
+      renderOrdenes();
+      renderProduccion();
+      renderCuentas();
+    });
+
+    const inputBuscarOt = document.getElementById('input-buscar-ot');
+    const selectFiltroEstadoOt = document.getElementById('select-filtro-estado-ot');
+    const selectFiltroServicioOt = document.getElementById('select-filtro-servicio-ot');
+    const listaOrdenesEl = document.getElementById('lista-ordenes');
+
+    function renderOrdenes() {
+      const badgeOt = document.getElementById('badge-count-ot');
+      if (badgeOt) badgeOt.textContent = ordenes.length;
+      const activas = ordenes.filter(o => o.status !== 'terminado').length;
+      const porCobrar = ordenes.reduce((s, o) => s + saldoPendienteOt(o), 0);
+      const cobrado = ordenes.reduce((s, o) => s + Math.min(Number(o.cost || 0), totalPagadoOt(o.id) || (o.paid ? Number(o.cost || 0) : 0)), 0);
+
+      document.getElementById('ot-kpi-total').textContent = ordenes.length;
+      document.getElementById('ot-kpi-activas').textContent = activas;
+      document.getElementById('ot-kpi-por-cobrar').textContent = formatearSoles(porCobrar);
+      document.getElementById('ot-kpi-cobrado').textContent = formatearSoles(cobrado);
+
+      const q = normalizarTexto(inputBuscarOt.value);
+      const est = selectFiltroEstadoOt.value;
+      const srv = selectFiltroServicioOt.value;
+
+      const filtradas = ordenes.filter(o => {
+        if (est !== 'TODOS' && o.status !== est) return false;
+        if (srv !== 'TODOS' && o.serviceType !== srv) return false;
+        if (q) {
+          const txt = [codigoOt(o), o.description, nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          if (!txt.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtradas.length === 0) {
+        listaOrdenesEl.innerHTML = vVacio('No hay órdenes de trabajo registradas con esos filtros.');
+        return;
+      }
+
+      listaOrdenesEl.innerHTML = filtradas.map(ot => {
+        const entrega = ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '—';
+        const confirmando = confirmarEliminarOtId === ot.id;
+        const abonado = totalPagadoOt(ot.id);
+        const saldo = saldoPendienteOt(ot);
+        const saldado = ot.paid || (Number(ot.cost || 0) > 0 && saldo <= 0);
+        const tieneAdelanto = !saldado && abonado > 0;
+        const estado = ot.status || 'pendiente';
+        return `
+          <article class="v-card" data-status="${estado}">
+            <div class="v-card-top">
+              <div class="v-tags">
+                <span class="v-code">${codigoOt(ot)}</span>
+                <span class="v-pill" data-s="${estado}">${etiquetaEstadoOt(ot.status)}</span>
+              </div>
+              <span class="v-amount">${formatearSoles(ot.cost || 0)}</span>
+            </div>
+            <div>
+              <h3 class="v-title">${ot.description}</h3>
+              <dl class="v-info" style="margin-top:8px">
+                <div><dt>Cliente</dt><dd>${nombreClientePorId(ot.clientId)}</dd></div>
+                <div><dt>Servicio</dt><dd>${etiquetaServicioOt(ot)}${ot.assignedTo ? ` · Operario: ${ot.assignedTo}` : ''}</dd></div>
+              </dl>
+            </div>
+            <div class="v-meta">
+              ${ot.quantity ? `<span class="v-chip">Cant: ${ot.quantity}</span>` : ''}
+              ${ot.size ? `<span class="v-chip">Tam: ${ot.size}</span>` : ''}
+              ${ot.plateQuantity ? `<span class="v-chip">Placas: ${ot.plateQuantity}</span>` : ''}
+              <span class="v-chip${vEntregaVencida(ot) ? ' late' : ''}">${vIco('cal')}Entrega: ${entrega}${vEntregaVencida(ot) ? ' · vencida' : ''}</span>
+              ${tieneAdelanto ? `<span class="v-chip warn">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(saldo)}</span>` : ''}
+            </div>
+            <div class="v-actions">
+              <button type="button" data-ot-pagar="${ot.id}" class="v-act ${saldado ? 'v-act-done' : 'v-act-main'}">
+                ${saldado ? 'Cobrado ✓' : (tieneAdelanto ? 'Cobrar saldo' : 'Cobrar')}
+              </button>
+              <button type="button" data-ot-editar="${ot.id}" class="v-act v-act-soft">Editar</button>
+              ${confirmando
+                ? `<button type="button" data-ot-eliminar-ok="${ot.id}" class="v-act v-act-danger-solid ml-auto">Confirmar</button>
+                   <button type="button" data-ot-eliminar-cancel="1" class="v-act v-act-text">Cancelar</button>`
+                : `<button type="button" data-ot-eliminar="${ot.id}" class="v-act v-act-danger ml-auto">Eliminar</button>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    inputBuscarOt.addEventListener('input', renderOrdenes);
+    selectFiltroEstadoOt.addEventListener('change', renderOrdenes);
+    selectFiltroServicioOt.addEventListener('change', renderOrdenes);
+
+    vistaOrdenesEl.addEventListener('click', (e) => {
+      const btnPag = e.target.closest('button[data-ot-pagar]');
+      if (btnPag) {
+        const ot = ordenes.find(o => o.id === btnPag.dataset.otPagar);
+        if (!ot) return;
+        const sal = saldoPendienteOt(ot);
+        if (sal > 0) {
+          abrirModalRegistrarPago('single', [ot]);
+        } else {
+          cambiarModulo('cuentas');
+          document.getElementById('btn-cuentas-tab-historial').click();
+        }
+        return;
+      }
+      const btnEd = e.target.closest('button[data-ot-editar]');
+      if (btnEd) {
+        const ot = ordenes.find(o => o.id === btnEd.dataset.otEditar);
+        if (ot) abrirModalOt(ot);
+        return;
+      }
+      const btnDel = e.target.closest('button[data-ot-eliminar]');
+      if (btnDel) {
+        confirmarEliminarOtId = btnDel.dataset.otEliminar;
+        renderOrdenes();
+        return;
+      }
+      const btnCancel = e.target.closest('button[data-ot-eliminar-cancel]');
+      if (btnCancel) {
+        confirmarEliminarOtId = null;
+        renderOrdenes();
+        return;
+      }
+      const btnOk = e.target.closest('button[data-ot-eliminar-ok]');
+      if (btnOk) {
+        const delId = btnOk.dataset.otEliminarOk;
+        ordenes = ordenes.filter(o => o.id !== delId);
+        pagos = pagos.filter(p => p.orderId !== delId);
+        confirmarEliminarOtId = null;
+        guardarEstadoModulosLocal();
+        renderOrdenes();
+        renderProduccion();
+        renderCuentas();
+      }
+    });
+
+    // --- Flujo de Producción ---
+    const inputBuscarProd = document.getElementById('input-buscar-prod');
+    const selectFechaProd = document.getElementById('select-fecha-prod');
+    const selectServicioProd = document.getElementById('select-servicio-prod');
+    const listaProduccionEl = document.getElementById('lista-produccion');
+
+    document.getElementById('filtros-estado-prod').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-prod-estado]');
+      if (!btn) return;
+      prodEstadoFiltro = btn.dataset.prodEstado;
+      document.querySelectorAll('#filtros-estado-prod button').forEach(b => {
+        const act = b.dataset.prodEstado === prodEstadoFiltro;
+        b.classList.toggle('bg-slate-900', act);
+        b.classList.toggle('text-white', act);
+        b.classList.toggle('bg-slate-100', !act);
+        b.classList.toggle('text-slate-700', !act);
+      });
+      renderProduccion();
+    });
+
+    function renderProduccion() {
+      const activas = ordenes.filter(o => o.status !== 'terminado').length;
+      const badgeProd = document.getElementById('badge-count-prod');
+      if (badgeProd) badgeProd.textContent = activas;
+
+      const prioridad = { pendiente: 0, en_proceso: 1, impresion: 2, acabado: 3, terminado: 4 };
+      const q = normalizarTexto(inputBuscarProd.value);
+      const fechaFilt = selectFechaProd.value;
+      const srvFilt = selectServicioProd.value;
+
+      const hoy = new Date();
+      const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+      const inicioSemana = inicioHoy - ((hoy.getDay() === 0 ? 6 : hoy.getDay() - 1) * 86400000);
+      const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
+
+      const lista = ordenes.filter(o => {
+        if (modoApp === 'operario' && operarioModoFiltro) {
+          if (normalizarTexto(o.assignedTo) !== normalizarTexto(operarioModoFiltro)) return false;
+        }
+        if (prodEstadoFiltro !== 'TODOS' && o.status !== prodEstadoFiltro) return false;
+        if (srvFilt !== 'TODOS' && o.serviceType !== srvFilt) return false;
+        if (fechaFilt === 'today' && o.createdAt < inicioHoy) return false;
+        if (fechaFilt === 'week' && o.createdAt < inicioSemana) return false;
+        if (fechaFilt === 'month' && o.createdAt < inicioMes) return false;
+        if (q) {
+          const txt = [codigoOt(o), o.description, nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          if (!txt.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const pa = prioridad[a.status] ?? 9;
+        const pb = prioridad[b.status] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      if (lista.length === 0) {
+        listaProduccionEl.innerHTML = vVacio('No hay pedidos en esta etapa de producción.');
+        return;
+      }
+
+      listaProduccionEl.innerHTML = lista.map(ot => {
+        const next = siguienteEstadoOt(ot);
+        const prev = anteriorEstadoOt(ot);
+        const cli = clientes.find(c => c.id === ot.clientId);
+        const tel = cli && cli.phone ? normalizarTelefonoPeru(cli.phone) : '';
+        const waMsg = encodeURIComponent(
+          `Hola ${cli && cli.contact ? cli.contact : nombreVisibleCliente(cli)}.\n\n` +
+          `Le informamos que su trabajo:\n${codigoOt(ot)} · ${ot.description}\n\n` +
+          `ya se encuentra terminado y listo para recoger.\n\nGracias por su preferencia.`
+        );
+        const formatoTxt = ot.format === 'digital' ? 'Digital' : (ot.format === 'placas' ? 'Placas matrices' : '');
+        const papelTxt = ot.paperSupply === 'cliente' ? 'Cliente entrega papel' : (ot.paperSupply === 'imprenta' ? 'Imprenta compra papel' : '');
+        const estado = ot.status || 'pendiente';
+        const etapas = ['pendiente', 'en_proceso', 'impresion', 'acabado', 'terminado'];
+        const idxEtapa = Math.max(0, etapas.indexOf(estado));
+        const vencida = vEntregaVencida(ot);
+        return `
+          <article class="v-card" data-status="${estado}">
+            <div class="v-card-top">
+              <div class="v-tags">
+                <span class="v-code">${codigoOt(ot)}</span>
+                <span class="v-pill" data-s="${estado}">${etiquetaEstadoOt(ot.status)}</span>
+              </div>
+              ${ot.dueDate ? `<span class="v-chip${vencida ? ' late' : ''}">${vIco('cal')}${new Date(ot.dueDate).toLocaleDateString('es-PE')}${vencida ? ' · vencida' : ''}</span>` : ''}
+            </div>
+            <div class="v-steps" role="img" aria-label="Etapa ${idxEtapa + 1} de 5: ${etiquetaEstadoOt(ot.status)}">
+              ${etapas.map((_, i) => `<i class="${i <= idxEtapa ? 'on' : ''}"></i>`).join('')}
+            </div>
+            <div>
+              <h3 class="v-title">${ot.description}</h3>
+              <dl class="v-info" style="margin-top:8px">
+                <div><dt>Cliente</dt><dd>${nombreClientePorId(ot.clientId)}</dd></div>
+                ${ot.assignedTo ? `<div><dt>Operario</dt><dd>${ot.assignedTo}</dd></div>` : ''}
+                <div><dt>Servicio</dt><dd>${etiquetaServicioOt(ot)}</dd></div>
+              </dl>
+            </div>
+            <div class="v-meta">
+              ${ot.quantity ? `<span class="v-chip">Cant: ${ot.quantity}</span>` : ''}
+              ${ot.size ? `<span class="v-chip">Tam: ${ot.size}</span>` : ''}
+              ${ot.plateQuantity ? `<span class="v-chip">Placas: ${ot.plateQuantity}</span>` : ''}
+              ${formatoTxt ? `<span class="v-chip">${formatoTxt}</span>` : ''}
+              ${papelTxt ? `<span class="v-chip">${papelTxt}</span>` : ''}
+            </div>
+            ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
+            <div class="v-actions">
+              ${prev ? `<button type="button" data-prod-mover="${ot.id}" data-prod-destino="${prev}" class="v-act v-act-outline">← ${etiquetaEstadoOt(prev)}</button>` : ''}
+              ${next ? `<button type="button" data-prod-mover="${ot.id}" data-prod-destino="${next}" class="v-act v-act-dark">Avanzar a ${etiquetaEstadoOt(next)} →</button>` : ''}
+              ${ot.status === 'terminado' && tel ? `<a href="https://wa.me/51${tel}?text=${waMsg}" target="_blank" rel="noopener" class="v-act v-act-wa ml-auto">Avisar por WhatsApp</a>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    inputBuscarProd.addEventListener('input', renderProduccion);
+    selectFechaProd.addEventListener('change', renderProduccion);
+    selectServicioProd.addEventListener('change', renderProduccion);
+
+    vistaProduccionEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-prod-mover]');
+      if (!btn) return;
+      const ot = ordenes.find(o => o.id === btn.dataset.prodMover);
+      if (!ot) return;
+      const destino = btn.dataset.prodDestino;
+      ot.status = destino;
+      ot.updatedAt = Date.now();
+      if (destino === 'terminado' && !ot.finishedAt) ot.finishedAt = Date.now();
+      guardarEstadoModulosLocal();
+      renderProduccion();
+      renderOrdenes();
+    });
+
+
+    // ================= MÓDULO CUENTAS / COBRANZAS =================
+    let cuentasTab = 'cobrar'; // 'cobrar' | 'historial'
+    let cuentaClienteActivoId = null;
+    let cuentasSeleccionadas = new Set();
+    let pagoContexto = null; // { mode: 'single'|'group', orders: [...], balance: number }
+    let pagoMetodoSeleccionado = '';
+    let revertirPagoIds = [];
+
+    const cuentasPanelCobrarEl = document.getElementById('cuentas-panel-cobrar');
+    const cuentasPanelHistorialEl = document.getElementById('cuentas-panel-historial');
+    const inputBuscarCuentas = document.getElementById('input-buscar-cuentas');
+    const selectCuentasPeriodo = document.getElementById('select-cuentas-periodo');
+    const selectCuentasMetodo = document.getElementById('select-cuentas-metodo');
+    const inputCuentasDesde = document.getElementById('input-cuentas-desde');
+    const inputCuentasHasta = document.getElementById('input-cuentas-hasta');
+
+    function totalPagadoOt(orderId) {
+      return pagos.filter(p => p.orderId === orderId).reduce((s, p) => s + Number(p.amount || 0), 0);
+    }
+
+    function saldoPendienteOt(ot) {
+      const bal = Number(ot.cost || 0) - totalPagadoOt(ot.id);
+      return bal > 0.0001 ? bal : 0;
+    }
+
+    function sincronizarEstadoPagoOt(orderId) {
+      const ot = ordenes.find(o => o.id === orderId);
+      if (!ot) return;
+      const sal = saldoPendienteOt(ot);
+      if (sal <= 0.0001 && Number(ot.cost || 0) > 0) {
+        ot.paid = true;
+        if (!ot.paidAt) ot.paidAt = Date.now();
+      } else {
+        ot.paid = false;
+        ot.paidAt = null;
+      }
+    }
+
+    function construirResumenesDeuda() {
+      const porCliente = {};
+      ordenes.forEach(ot => {
+        if (Number(ot.cost || 0) <= 0) return;
+        const cid = ot.clientId || '__sin_cliente__';
+        if (!porCliente[cid]) porCliente[cid] = [];
+        porCliente[cid].push(ot);
+      });
+      const res = [];
+      Object.entries(porCliente).forEach(([cid, lista]) => {
+        const ordenadas = [...lista].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const pendientes = ordenadas.filter(o => saldoPendienteOt(o) > 0);
+        const deuda = pendientes.reduce((s, o) => s + saldoPendienteOt(o), 0);
+        if (deuda > 0.0001) {
+          res.push({
+            clientId: cid,
+            clientName: nombreClientePorId(cid),
+            debt: deuda,
+            jobsCount: pendientes.length,
+            paidCount: ordenadas.length - pendientes.length,
+            orders: ordenadas
+          });
+        }
+      });
+      return res.sort((a, b) => b.debt - a.debt);
+    }
+
+    function esOtVencida(ot) {
+      if (saldoPendienteOt(ot) <= 0 || !ot.dueDate) return false;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const due = new Date(ot.dueDate);
+      due.setHours(0, 0, 0, 0);
+      return due.getTime() < hoy.getTime();
+    }
+
+    function badgeMetodoPago(metodo) {
+      const m = normalizarTexto(metodo || '');
+      if (m.includes('efectivo')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Efectivo</span>';
+      if (m.includes('yape')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:#8A05BE">Yape</span>';
+      if (m.includes('plin')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:#00AFA5">Plin</span>';
+      if (m.includes('interbank')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:#00A551">Interbank</span>';
+      if (m.includes('bcp')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:#FF7A00">BCP</span>';
+      if (m.includes('bbva')) return '<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:#072146">BBVA</span>';
+      return '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-800">Banco</span>';
+    }
+
+    function renderCuentas() {
+      const resumenes = construirResumenesDeuda();
+      const totalGlobal = resumenes.reduce((s, r) => s + r.debt, 0);
+      const badgeCuentas = document.getElementById('badge-count-cuentas');
+      if (badgeCuentas) badgeCuentas.textContent = resumenes.length;
+
+      const q = normalizarTexto(inputBuscarCuentas.value);
+      const filtrados = q ? resumenes.filter(r => normalizarTexto(r.clientName).includes(q)) : resumenes;
+
+      document.getElementById('cuentas-total-cobrar').textContent = formatearSoles(totalGlobal);
+      document.getElementById('cuentas-resumen-clientes').textContent = `${resumenes.length} cliente(s) con saldo pendiente`;
+
+      const listaCobrarEl = document.getElementById('lista-cuentas-cobrar');
+      if (filtrados.length === 0) {
+        listaCobrarEl.innerHTML = vVacio('No hay deudas pendientes.');
+      } else {
+        listaCobrarEl.innerHTML = filtrados.map(r => {
+          const vencida = r.orders.some(esOtVencida);
+          return `
+            <button type="button" data-cuenta-cliente="${r.clientId}" class="v-debt${vencida ? ' late' : ''}">
+              <span class="v-avatar">${vInicial(r.clientName)}</span>
+              <span class="main">
+                <span class="name">${r.clientName}</span>
+                <span class="sub">${r.jobsCount} trabajo(s) por cobrar</span>
+                ${vencida ? '<span class="v-chip late" style="margin-top:6px">Vencida</span>' : ''}
+              </span>
+              <span class="amt">${formatearSoles(r.debt)}</span>
+              <span style="color:#B7C0CD">${vIco('chev')}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Poblar métodos disponibles en filtro
+      const metodosUnicos = [...new Set(pagos.map(p => (p.paymentMethod || 'No definido').trim()))].sort();
+      const prevMetodo = selectCuentasMetodo.value;
+      selectCuentasMetodo.innerHTML = '<option value="">Todos los métodos</option>' +
+        metodosUnicos.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (metodosUnicos.includes(prevMetodo)) selectCuentasMetodo.value = prevMetodo;
+
+      renderHistorialCuentas();
+    }
+
+    function renderHistorialCuentas() {
+      const periodo = selectCuentasPeriodo.value;
+      const metodoFiltro = selectCuentasMetodo.value;
+      const desdeVal = inputCuentasDesde.value;
+      const hastaVal = inputCuentasHasta.value;
+      const desdeMs = desdeVal ? new Date(desdeVal + 'T00:00:00').getTime() : null;
+      const hastaMs = hastaVal ? new Date(hastaVal + 'T23:59:59').getTime() : null;
+      const q = normalizarTexto(inputBuscarCuentas.value);
+      const ahora = new Date();
+      const esMesActual = (ms) => {
+        const d = new Date(ms);
+        return d.getFullYear() === ahora.getFullYear() && d.getMonth() === ahora.getMonth();
+      };
+
+      const orderMap = {};
+      ordenes.forEach(o => { orderMap[o.id] = o; });
+
+      const verGanancias = periodo === 'profits' || periodo === 'profits_month';
+      const listaEl = document.getElementById('lista-cuentas-historial');
+      const tituloTotEl = document.getElementById('cuentas-hist-titulo-total');
+      const totalEl = document.getElementById('cuentas-hist-total');
+
+      if (verGanancias) {
+        tituloTotEl.textContent = periodo === 'profits_month' ? 'Ganancia del mes' : 'Ganancia total';
+        const porOt = {};
+        pagos.forEach(p => {
+          const ot = orderMap[p.orderId];
+          if (!ot || ot.investmentAmount == null) return;
+          if (metodoFiltro && (p.paymentMethod || 'No definido') !== metodoFiltro) return;
+          if (!porOt[ot.id]) {
+            porOt[ot.id] = { ot, clientName: nombreClientePorId(ot.clientId), lastPaidAt: p.paidAt };
+          }
+          if (p.paidAt > porOt[ot.id].lastPaidAt) porOt[ot.id].lastPaidAt = p.paidAt;
+        });
+        const items = Object.values(porOt).filter(it => {
+          if (periodo === 'profits_month' && !esMesActual(it.lastPaidAt)) return false;
+          if (desdeMs && it.lastPaidAt < desdeMs) return false;
+          if (hastaMs && it.lastPaidAt > hastaMs) return false;
+          if (q && !normalizarTexto(it.clientName + ' ' + codigoOt(it.ot) + ' ' + it.ot.description).includes(q)) return false;
+          return true;
+        }).sort((a, b) => b.lastPaidAt - a.lastPaidAt);
+
+        const totalGan = items.reduce((s, it) => s + (Number(it.ot.cost || 0) - Number(it.ot.investmentAmount || 0)), 0);
+        totalEl.textContent = formatearSoles(totalGan);
+
+        if (items.length === 0) {
+          listaEl.innerHTML = vVacio('No hay trabajos con inversión registrada en este periodo.');
+          return;
+        }
+        listaEl.innerHTML = items.map(it => {
+          const gan = Number(it.ot.cost || 0) - Number(it.ot.investmentAmount || 0);
+          return `
+            <article class="v-card pay">
+              <div class="v-card-top">
+                <div style="min-width:0">
+                  <span class="v-code">${codigoOt(it.ot)}</span>
+                  <h4 class="v-title" style="margin-top:8px">${it.ot.description}</h4>
+                  <p style="font-size:13.5px;color:var(--ink-2);margin-top:2px">${it.clientName}</p>
+                </div>
+                <div style="text-align:right;flex:none">
+                  <p class="v-k" style="letter-spacing:.04em">Ganancia</p>
+                  <p class="v-total">${formatearSoles(gan)}</p>
+                </div>
+              </div>
+              <div class="v-meta" style="padding-top:12px;border-top:1px solid var(--line)">
+                <span class="v-chip">Inversión: ${formatearSoles(it.ot.investmentAmount)}</span>
+                <span class="v-chip">${vIco('cal')}${new Date(it.lastPaidAt).toLocaleString('es-PE')}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+        return;
+      }
+
+      tituloTotEl.textContent = 'Total cobrado';
+      // Agrupar pagos por groupId o individual
+      const grupos = {};
+      const individuales = [];
+      pagos.forEach(p => {
+        const ot = orderMap[p.orderId];
+        if (!ot) return;
+        if (metodoFiltro && (p.paymentMethod || 'No definido') !== metodoFiltro) return;
+        if (desdeMs && p.paidAt < desdeMs) return;
+        if (hastaMs && p.paidAt > hastaMs) return;
+        const entry = { payment: p, order: ot, clientName: nombreClientePorId(ot.clientId) };
+        if (p.groupId) {
+          if (!grupos[p.groupId]) grupos[p.groupId] = [];
+          grupos[p.groupId].push(entry);
+        } else {
+          individuales.push([entry]);
+        }
+      });
+
+      const todosGrupos = [...individuales, ...Object.values(grupos)].filter(entries => {
+        const fecha = entries[0].payment.paidAt;
+        if (periodo === 'month' && !desdeMs && !hastaMs && !esMesActual(fecha)) return false;
+        if (q && !entries.some(e => normalizarTexto(e.clientName).includes(q))) return false;
+        return true;
+      }).sort((a, b) => b[0].payment.paidAt - a[0].payment.paidAt);
+
+      const totalCob = todosGrupos.reduce((s, g) => s + g.reduce((sg, e) => sg + Number(e.payment.amount || 0), 0), 0);
+      totalEl.textContent = formatearSoles(totalCob);
+
+      if (todosGrupos.length === 0) {
+        listaEl.innerHTML = vVacio('No hay cobros registrados en este periodo.');
+        return;
+      }
+
+      listaEl.innerHTML = todosGrupos.map(entries => {
+        const first = entries[0];
+        const total = entries.reduce((s, e) => s + Number(e.payment.amount || 0), 0);
+        const idsJson = encodeURIComponent(JSON.stringify(entries.map(e => e.payment.id)));
+        return `
+          <article class="v-card pay">
+            <div>
+              <div class="v-card-top">
+                <h4 class="v-title" style="font-size:16px">${first.clientName}</h4>
+                ${entries.length > 1 ? `<span class="v-chip" style="background:#DDF1F8;color:#0A6A8F;font-weight:700">Grupal · ${entries.length}</span>` : ''}
+              </div>
+              <div style="margin-top:10px;display:grid;gap:2px">
+                ${entries.map(e => `
+                  <div class="v-line">
+                    <button type="button" data-ver-pago-ot="${e.payment.id}" class="v-link">${codigoOt(e.order)} · ${e.order.description}</button>
+                    <span style="font-weight:700;color:var(--ink-2);flex:none">${formatearSoles(e.payment.amount)}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="v-meta" style="margin-top:10px">
+                ${badgeMetodoPago(first.payment.paymentMethod)}
+                <span class="v-chip">${first.payment.paymentMethod || 'No definido'}${first.payment.note ? ' - ' + first.payment.note : ''}</span>
+              </div>
+              <p style="font-size:12.5px;color:var(--muted);margin-top:8px">${new Date(first.payment.paidAt).toLocaleString('es-PE')}</p>
+            </div>
+            <div class="v-actions" style="justify-content:space-between">
+              <span class="v-total">${formatearSoles(total)}</span>
+              <button type="button" data-revertir-pagos="${idsJson}" data-revertir-cliente="${first.clientName}" data-revertir-monto="${total}" class="v-act v-act-warn v-act-sm">Revertir</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-cuentas-tab-cobrar').addEventListener('click', () => {
+      cuentasTab = 'cobrar';
+      cuentasPanelCobrarEl.classList.remove('hidden');
+      cuentasPanelHistorialEl.classList.add('hidden');
+      document.getElementById('btn-cuentas-tab-cobrar').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer';
+      document.getElementById('btn-cuentas-tab-historial').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer';
+    });
+
+    document.getElementById('btn-cuentas-tab-historial').addEventListener('click', () => {
+      cuentasTab = 'historial';
+      cuentasPanelCobrarEl.classList.add('hidden');
+      cuentasPanelHistorialEl.classList.remove('hidden');
+      document.getElementById('btn-cuentas-tab-historial').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer';
+      document.getElementById('btn-cuentas-tab-cobrar').className = 'px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer';
+      renderHistorialCuentas();
+    });
+
+    inputBuscarCuentas.addEventListener('input', renderCuentas);
+    selectCuentasPeriodo.addEventListener('change', renderHistorialCuentas);
+    selectCuentasMetodo.addEventListener('change', renderHistorialCuentas);
+    inputCuentasDesde.addEventListener('change', renderHistorialCuentas);
+    inputCuentasHasta.addEventListener('change', renderHistorialCuentas);
+    document.getElementById('btn-cuentas-limpiar-fechas').addEventListener('click', () => {
+      inputCuentasDesde.value = '';
+      inputCuentasHasta.value = '';
+      renderHistorialCuentas();
+    });
+
+    // Abrir detalle de deuda de cliente
+    const modalCuentaCliEl = document.getElementById('modal-cuenta-cliente');
+    function abrirModalCuentaCliente(clientId) {
+      cuentaClienteActivoId = clientId;
+      cuentasSeleccionadas.clear();
+      renderModalCuentaCliente();
+      modalCuentaCliEl.classList.remove('hidden');
+      modalCuentaCliEl.classList.add('flex');
+    }
+
+    function renderModalCuentaCliente() {
+      const resumen = construirResumenesDeuda().find(r => r.clientId === cuentaClienteActivoId);
+      if (!resumen) {
+        modalCuentaCliEl.classList.add('hidden');
+        modalCuentaCliEl.classList.remove('flex');
+        return;
+      }
+      document.getElementById('mc-cliente-nombre').textContent = resumen.clientName;
+      document.getElementById('mc-cliente-deuda').textContent = `Por cobrar: ${formatearSoles(resumen.debt)}`;
+      document.getElementById('mc-cliente-conteo').textContent =
+        `${resumen.jobsCount} trabajo(s) pendientes` + (resumen.paidCount > 0 ? ` · ${resumen.paidCount} cobrado(s)` : '');
+
+      const btnSel = document.getElementById('btn-mc-cobrar-seleccionados');
+      if (cuentasSeleccionadas.size > 0) {
+        btnSel.classList.remove('hidden');
+        btnSel.textContent = `Cobrar ${cuentasSeleccionadas.size} trabajo(s)`;
+      } else {
+        btnSel.classList.add('hidden');
+      }
+
+      document.getElementById('mc-lista-ordenes').innerHTML = resumen.orders.map(ot => {
+        const sal = saldoPendienteOt(ot);
+        const abonado = totalPagadoOt(ot.id);
+        const saldado = sal <= 0;
+        const tieneAdelanto = abonado > 0 && !saldado;
+        const checked = saldado || cuentasSeleccionadas.has(ot.id);
+        return `
+          <div class="border rounded-xl p-3 flex items-center justify-between gap-3 ${saldado ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-bold ${saldado ? 'line-through text-slate-400' : 'text-slate-900'}">${codigoOt(ot)} · ${ot.description}</p>
+              <p class="text-[11px] text-slate-500">${new Date(ot.createdAt).toLocaleDateString('es-PE')} · ${etiquetaEstadoOt(ot.status)}</p>
+              ${tieneAdelanto ? `<p class="text-[11px] font-semibold text-amber-600 mt-0.5">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(sal)}</p>` : ''}
+              ${saldado && ot.paidAt ? `<p class="text-[11px] font-semibold text-emerald-700 mt-0.5">Cobrado: ${new Date(ot.paidAt).toLocaleString('es-PE')}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                ${tieneAdelanto ? `<p class="text-[10px] line-through text-slate-400">${formatearSoles(ot.cost)}</p>` : ''}
+                <p class="text-sm font-extrabold ${saldado ? 'text-slate-400' : 'text-slate-900'}">${formatearSoles(saldado ? ot.cost : sal)}</p>
+              </div>
+              ${saldado ? '' : `<button type="button" data-mc-cobrar-uno="${ot.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Cobrar</button>`}
+              <input type="checkbox" data-mc-check="${ot.id}" ${checked ? 'checked' : ''} ${saldado ? 'disabled' : ''} class="w-4 h-4 accent-teal-700 cursor-pointer" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('lista-cuentas-cobrar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cuenta-cliente]');
+      if (btn) abrirModalCuentaCliente(btn.dataset.cuentaCliente);
+    });
+
+    document.getElementById('btn-cerrar-modal-cuenta').addEventListener('click', () => {
+      modalCuentaCliEl.classList.add('hidden');
+      modalCuentaCliEl.classList.remove('flex');
+    });
+
+    document.getElementById('mc-lista-ordenes').addEventListener('change', (e) => {
+      const chk = e.target.closest('input[data-mc-check]');
+      if (!chk) return;
+      if (chk.checked) cuentasSeleccionadas.add(chk.dataset.mcCheck);
+      else cuentasSeleccionadas.delete(chk.dataset.mcCheck);
+      renderModalCuentaCliente();
+    });
+
+    document.getElementById('mc-lista-ordenes').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mc-cobrar-uno]');
+      if (!btn) return;
+      const ot = ordenes.find(o => o.id === btn.dataset.mcCobrarUno);
+      if (!ot) return;
+      abrirModalRegistrarPago('single', [ot]);
+    });
+
+    document.getElementById('btn-mc-cobrar-seleccionados').addEventListener('click', () => {
+      const lista = ordenes.filter(o => cuentasSeleccionadas.has(o.id) && saldoPendienteOt(o) > 0);
+      if (lista.length === 0) return;
+      abrirModalRegistrarPago('group', lista);
+    });
+
+    // Modal registrar pago
+    const modalMrpEl = document.getElementById('modal-registrar-pago');
+    const mrpMontoEl = document.getElementById('mrp-monto');
+    const mrpWrapMontoEl = document.getElementById('mrp-wrap-monto');
+    const mrpWrapBancoEl = document.getElementById('mrp-wrap-banco');
+    const mrpBancoEl = document.getElementById('mrp-banco');
+    const mrpErrorEl = document.getElementById('mrp-error');
+
+    function abrirModalRegistrarPago(mode, ordersList) {
+      const totalBal = ordersList.reduce((s, o) => s + saldoPendienteOt(o), 0);
+      pagoContexto = { mode, orders: ordersList, balance: totalBal };
+      pagoMetodoSeleccionado = '';
+      mrpBancoEl.value = '';
+      mrpWrapBancoEl.classList.add('hidden');
+      mrpErrorEl.classList.add('hidden');
+      document.querySelectorAll('.mrp-metodo-btn').forEach(b => {
+        b.className = 'mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer';
+      });
+      if (mode === 'single') {
+        const ot = ordersList[0];
+        document.getElementById('mrp-titulo').textContent = 'Registrar pago';
+        document.getElementById('mrp-info').textContent = `${codigoOt(ot)} · ${ot.description} — Saldo pendiente: ${formatearSoles(totalBal)}`;
+        mrpWrapMontoEl.classList.remove('hidden');
+        mrpMontoEl.value = totalBal.toFixed(2);
+      } else {
+        document.getElementById('mrp-titulo').textContent = `Cobro grupal (${ordersList.length} trabajos)`;
+        document.getElementById('mrp-info').textContent = `Total a cobrar por los trabajos seleccionados: ${formatearSoles(totalBal)}`;
+        mrpWrapMontoEl.classList.add('hidden');
+      }
+      modalMrpEl.classList.remove('hidden');
+      modalMrpEl.classList.add('flex');
+    }
+
+    document.getElementById('mrp-metodos').addEventListener('click', (e) => {
+      const btn = e.target.closest('.mrp-metodo-btn');
+      if (!btn) return;
+      pagoMetodoSeleccionado = btn.dataset.pagoMetodo;
+      document.querySelectorAll('.mrp-metodo-btn').forEach(b => {
+        const act = b === btn;
+        b.className = act
+          ? 'mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-900 bg-slate-900 text-white cursor-pointer'
+          : 'mrp-metodo-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 cursor-pointer';
+      });
+      mrpWrapBancoEl.classList.toggle('hidden', pagoMetodoSeleccionado !== 'Transferencia');
+    });
+
+    function cerrarModalRegistrarPago() {
+      modalMrpEl.classList.add('hidden');
+      modalMrpEl.classList.remove('flex');
+    }
+    document.getElementById('btn-cerrar-mrp').addEventListener('click', cerrarModalRegistrarPago);
+    document.getElementById('btn-mrp-cancelar').addEventListener('click', cerrarModalRegistrarPago);
+
+    function hexToRgbTuple(hex, fallback) {
+      const clean = String(hex || '').replace('#', '');
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16)
+      ];
+    }
+
+    function dibujarCabeceraEmpresaPdf(doc, yStart) {
+      const prim = hexToRgbTuple(configEmpresa.colorPrimario, [15, 76, 129]);
+      const nombre = (configEmpresa.nombre || '').trim();
+      const logo = (configEmpresa.logoDataUrl || '').trim();
+      if (!nombre && !logo) return yStart;
+
+      let y = yStart;
+      if (nombre) {
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(...prim);
+        doc.text(nombre, 14, y + 6);
+      }
+      if (logo) {
+        try {
+          const fmt = logo.startsWith('data:image/jpeg') || logo.startsWith('data:image/jpg') ? 'JPEG' : 'PNG';
+          doc.addImage(logo, fmt, 178, y - 2, 18, 18);
+        } catch (e) {}
+      }
+      y += logo ? 19 : 10;
+      doc.setDrawColor(229, 231, 235);
+      doc.line(14, y, 196, y);
+      return y + 6;
+    }
+
+    function dibujarPieEmpresaPdf(doc, incluirDatosEmpresa) {
+      const totalPages = doc.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(107, 114, 128);
+        if (incluirDatosEmpresa) {
+          const lineas = [];
+          if ((configEmpresa.direccion || '').trim()) lineas.push(`Dirección: ${configEmpresa.direccion.trim()}`);
+          const contacto = [
+            (configEmpresa.correo || '').trim() ? `Correo: ${configEmpresa.correo.trim()}` : '',
+            (configEmpresa.telefono || '').trim() ? `Tel.: ${configEmpresa.telefono.trim()}` : ''
+          ].filter(Boolean).join(' / ');
+          if (contacto) lineas.push(contacto);
+          if (lineas.length > 0) {
+            doc.setDrawColor(229, 231, 235);
+            doc.line(14, 275, 196, 275);
+            lineas.forEach((ln, idx) => doc.text(ln, 14, 279 + idx * 4));
+          }
+        }
+        doc.text(`Página ${i} de ${totalPages}`, 196, 289, { align: 'right' });
+      }
+    }
+
+    function generarReciboPdf(clientName, entries, isAdvance, imprimir) {
+      if (!window.jspdf || !window.jspdf.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const prim = hexToRgbTuple(configEmpresa.colorPrimario, [15, 76, 129]);
+      const sec = hexToRgbTuple(configEmpresa.colorSecundario, [37, 99, 235]);
+
+      let y = dibujarCabeceraEmpresaPdf(doc, 14);
+      doc.setFontSize(20);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(...prim);
+      doc.text(isAdvance ? 'RECIBO DE ADELANTO' : 'RECIBO DE PAGO COMPLETO', 14, y);
+      y += 6;
+
+      // Caja de metadatos con borde izquierdo secundario
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(229, 231, 235);
+      doc.rect(14, y, 182, 20, 'FD');
+      doc.setFillColor(...sec);
+      doc.rect(14, y, 1.8, 20, 'F');
+      doc.setFontSize(10.5);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(17, 24, 39);
+      doc.text(`Cliente: ${clientName}`, 19, y + 6.5);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(107, 114, 128);
+      doc.text(`Fecha: ${new Date(entries[0].payment.paidAt).toLocaleString('es-PE')}`, 19, y + 12);
+      doc.text(`Método: ${entries[0].payment.paymentMethod || 'No definido'}`, 19, y + 17);
+      y += 26;
+
+      // Cabecera tabla 3 columnas
+      doc.setFillColor(...prim);
+      doc.rect(14, y, 182, 8, 'F');
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(255, 255, 255);
+      doc.text('Trabajo', 17, y + 5.3);
+      doc.text('Cant. producción', 132, y + 5.3, { align: 'center' });
+      doc.text('Importe', 193, y + 5.3, { align: 'right' });
+      y += 8;
+
+      let total = 0;
+      entries.forEach((e, idx) => {
+        doc.setFontSize(8.5);
+        doc.setFont(undefined, 'normal');
+        const descFull = `${codigoOt(e.order)} · ${etiquetaServicioOt(e.order)} - ${e.order.description}`;
+        const descLines = doc.splitTextToSize(descFull, 98);
+        const rowH = Math.max(7.5, descLines.length * 3.8 + 3.8);
+        if (y + rowH > 255) { doc.addPage(); y = 20; }
+        total += Number(e.payment.amount || 0);
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(14, y, 182, rowH, 'F');
+        }
+        doc.setDrawColor(229, 231, 235);
+        doc.rect(14, y, 182, rowH);
+        doc.setTextColor(17, 24, 39);
+        const cant = e.order.quantity ? String(e.order.quantity) : '-';
+        doc.text(descLines, 17, y + 5);
+        doc.text(cant, 132, y + 5, { align: 'center' });
+        doc.text(formatearSoles(e.payment.amount), 193, y + 5, { align: 'right' });
+        y += rowH;
+      });
+
+      y += 6;
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(229, 231, 235);
+      doc.roundedRect(14, y, 182, 12, 2, 2, 'FD');
+      doc.setFontSize(10.5);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(...prim);
+      doc.text('TOTAL RECIBIDO', 19, y + 7.5);
+      doc.setFontSize(12);
+      doc.text(formatearSoles(total), 191, y + 7.5, { align: 'right' });
+
+      y += 22;
+      doc.setFontSize(9.5);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(107, 114, 128);
+      doc.text('Gracias por su pago.', 14, y);
+
+      dibujarPieEmpresaPdf(doc, false);
+      if (imprimir) {
+        doc.autoPrint();
+        window.open(doc.output('bloburl'), '_blank');
+      } else {
+        doc.save(`recibo_${normalizarTexto(clientName) || Date.now()}.pdf`);
+      }
+    }
+
+    function confirmarRegistroPago(conRecibo) {
+      if (!pagoContexto) return;
+      if (!pagoMetodoSeleccionado) {
+        mrpErrorEl.textContent = 'Selecciona un método de pago.';
+        mrpErrorEl.classList.remove('hidden');
+        return;
+      }
+      if (pagoMetodoSeleccionado === 'Transferencia' && !mrpBancoEl.value) {
+        mrpErrorEl.textContent = 'Selecciona el banco de la transferencia.';
+        mrpErrorEl.classList.remove('hidden');
+        return;
+      }
+      const metodoFinal = pagoMetodoSeleccionado === 'Transferencia'
+        ? `Transferencia - ${mrpBancoEl.value}`
+        : pagoMetodoSeleccionado;
+
+      const entriesRecibo = [];
+      let isAdvance = false;
+
+      if (pagoContexto.mode === 'single') {
+        const monto = parseFloat(mrpMontoEl.value);
+        if (isNaN(monto) || monto <= 0) {
+          mrpErrorEl.textContent = 'Ingresa un monto válido mayor a 0.';
+          mrpErrorEl.classList.remove('hidden');
+          return;
+        }
+        const ot = pagoContexto.orders[0];
+        isAdvance = monto < pagoContexto.balance - 0.0001;
+        const nuevoPago = {
+          id: generarIdUnico('pay'),
+          orderId: ot.id,
+          amount: monto,
+          paymentMethod: metodoFinal,
+          note: isAdvance ? 'Adelanto' : 'Cobro total',
+          groupId: null,
+          paidAt: Date.now()
+        };
+        pagos.push(nuevoPago);
+        sincronizarEstadoPagoOt(ot.id);
+        entriesRecibo.push({ order: ot, payment: nuevoPago });
+      } else {
+        const groupId = pagoContexto.orders.length > 1 ? generarIdUnico('grp') : null;
+        pagoContexto.orders.forEach(ot => {
+          const sal = saldoPendienteOt(ot);
+          if (sal <= 0) return;
+          const nuevoPago = {
+            id: generarIdUnico('pay'),
+            orderId: ot.id,
+            amount: sal,
+            paymentMethod: metodoFinal,
+            note: 'Cobro total',
+            groupId: groupId,
+            paidAt: Date.now()
+          };
+          pagos.push(nuevoPago);
+          sincronizarEstadoPagoOt(ot.id);
+          entriesRecibo.push({ order: ot, payment: nuevoPago });
+        });
+        cuentasSeleccionadas.clear();
+      }
+
+      guardarEstadoModulosLocal();
+      cerrarModalRegistrarPago();
+      if (conRecibo && entriesRecibo.length > 0) {
+        generarReciboPdf(nombreClientePorId(entriesRecibo[0].order.clientId), entriesRecibo, isAdvance);
+      }
+      renderModalCuentaCliente();
+      renderCuentas();
+      renderOrdenes();
+    }
+
+    document.getElementById('btn-mrp-guardar').addEventListener('click', () => confirmarRegistroPago(false));
+    document.getElementById('btn-mrp-guardar-recibo').addEventListener('click', () => confirmarRegistroPago(true));
+
+    // Estado de cuenta PDF del cliente (diseño corporativo)
+    document.getElementById('btn-mc-estado-cuenta-pdf').addEventListener('click', () => {
+      const resumen = construirResumenesDeuda().find(r => r.clientId === cuentaClienteActivoId);
+      if (!resumen || !window.jspdf || !window.jspdf.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const prim = hexToRgbTuple(configEmpresa.colorPrimario, [15, 76, 129]);
+      const sec = hexToRgbTuple(configEmpresa.colorSecundario, [37, 99, 235]);
+
+      let y = dibujarCabeceraEmpresaPdf(doc, 14);
+      doc.setFontSize(20);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(...prim);
+      doc.text('ESTADO DE CUENTA', 14, y);
+      y += 6;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(229, 231, 235);
+      doc.rect(14, y, 182, 12, 'FD');
+      doc.setFillColor(...sec);
+      doc.rect(14, y, 1.8, 12, 'F');
+      doc.setFontSize(10.5);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(17, 24, 39);
+      doc.text(`Cliente: ${resumen.clientName}`, 19, y + 7.5);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(107, 114, 128);
+      doc.text(`Emitido: ${new Date().toLocaleString('es-PE')}`, 192, y + 7.5, { align: 'right' });
+      y += 18;
+
+      doc.setFontSize(13);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(...sec);
+      doc.text('Detalle de trabajos', 14, y);
+      y += 5;
+
+      // Tabla 8 columnas: Descripción, Registro, Cant., Placas, Medida, Total, Abonado, Saldo
+      const dibujarCabTabla = (yy) => {
+        doc.setFillColor(...prim);
+        doc.rect(14, yy, 182, 8, 'F');
+        doc.setFontSize(7.5);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(255, 255, 255);
+        doc.text('Descripción', 16, yy + 5.2);
+        doc.text('Registro', 74, yy + 5.2, { align: 'center' });
+        doc.text('Cant.', 92, yy + 5.2, { align: 'center' });
+        doc.text('Placas', 107, yy + 5.2, { align: 'center' });
+        doc.text('Medida', 124, yy + 5.2, { align: 'center' });
+        doc.text('Total', 150, yy + 5.2, { align: 'right' });
+        doc.text('Abonado', 172, yy + 5.2, { align: 'right' });
+        doc.text('Saldo', 194, yy + 5.2, { align: 'right' });
+        return yy + 8;
+      };
+      y = dibujarCabTabla(y);
+
+      const pendientes = resumen.orders.filter(o => saldoPendienteOt(o) > 0);
+      pendientes.forEach((ot, idx) => {
+        doc.setFontSize(7.5);
+        doc.setFont(undefined, 'normal');
+        const descFull = `${codigoOt(ot)} · ${etiquetaServicioOt(ot)} - ${ot.description}`;
+        const descLines = doc.splitTextToSize(descFull, 49);
+        const rowH = Math.max(7.5, descLines.length * 3.5 + 3.8);
+        if (y + rowH > 252) {
+          doc.addPage();
+          y = dibujarCabTabla(20);
+        }
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(14, y, 182, rowH, 'F');
+        }
+        doc.setDrawColor(229, 231, 235);
+        doc.rect(14, y, 182, rowH);
+        doc.setTextColor(17, 24, 39);
+        const ab = totalPagadoOt(ot.id);
+        const sal = saldoPendienteOt(ot);
+        doc.text(descLines, 16, y + 4.8);
+        doc.text(new Date(ot.createdAt).toLocaleDateString('es-PE'), 74, y + 4.8, { align: 'center' });
+        doc.text(ot.quantity ? String(ot.quantity) : '-', 92, y + 4.8, { align: 'center' });
+        doc.text(ot.plateQuantity ? String(ot.plateQuantity) : '-', 107, y + 4.8, { align: 'center' });
+        doc.text(ot.size ? String(ot.size) : '-', 124, y + 4.8, { align: 'center' });
+        doc.setTextColor(37, 99, 235);
+        doc.text(Number(ot.cost || 0).toFixed(2), 150, y + 4.8, { align: 'right' });
+        doc.setTextColor(22, 163, 74);
+        doc.text(ab.toFixed(2), 172, y + 4.8, { align: 'right' });
+        doc.setTextColor(220, 38, 38);
+        doc.text(sal.toFixed(2), 194, y + 4.8, { align: 'right' });
+        y += rowH;
+      });
+
+      y += 6;
+      if (y > 245) { doc.addPage(); y = 20; }
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(229, 231, 235);
+      doc.roundedRect(14, y, 182, 12, 2, 2, 'FD');
+      doc.setFontSize(10.5);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(...prim);
+      doc.text('TOTAL A COBRAR', 19, y + 7.5);
+      doc.setFontSize(12);
+      doc.setTextColor(220, 38, 38);
+      doc.text(formatearSoles(resumen.debt), 191, y + 7.5, { align: 'right' });
+      y += 18;
+
+      const bancosValidos = (configEmpresa.bancos || []).filter(b => (b.label || '').trim() || (b.number || '').trim());
+      if (bancosValidos.length > 0) {
+        if (y > 250) { doc.addPage(); y = 20; }
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(...sec);
+        doc.text('NÚMEROS DE CUENTA', 14, y);
+        y += 6;
+        doc.setFontSize(9.5);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(17, 24, 39);
+        bancosValidos.forEach(b => {
+          doc.text([b.label.trim(), b.number.trim()].filter(Boolean).join(': '), 14, y);
+          y += 5;
+        });
+      }
+
+      dibujarPieEmpresaPdf(doc, true);
+      doc.save(`cuenta_${normalizarTexto(resumen.clientName) || 'cliente'}.pdf`);
+    });
+
+    // Detalle de pago OT en historial & revertir abono
+    document.getElementById('lista-cuentas-historial').addEventListener('click', (e) => {
+      const btnDet = e.target.closest('button[data-ver-pago-ot]');
+      if (btnDet) {
+        const pay = pagos.find(p => p.id === btnDet.dataset.verPagoOt);
+        const ot = pay ? ordenes.find(o => o.id === pay.orderId) : null;
+        if (!ot) return;
+        const inv = ot.investmentAmount;
+        const tot = Number(ot.cost || 0);
+        document.getElementById('mdpo-titulo').textContent = `${codigoOt(ot)} · ${ot.description}`;
+        document.getElementById('mdpo-cuerpo').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-500">Cliente</span><strong>${nombreClientePorId(ot.clientId)}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Total del trabajo</span><strong>${formatearSoles(tot)}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Cobrado en este registro</span><strong>${formatearSoles(pay.amount)}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Inversión</span><strong>${inv == null ? 'No registrada' : formatearSoles(inv)}</strong></div>
+          <div class="flex justify-between pt-2 border-t border-slate-100"><span class="font-bold text-teal-700">Ganancia</span><strong class="text-teal-700">${inv == null ? 'No calculada' : formatearSoles(tot - inv)}</strong></div>
+        `;
+        const m = document.getElementById('modal-detalle-pago-ot');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        return;
+      }
+
+      const btnRev = e.target.closest('button[data-revertir-pagos]');
+      if (btnRev) {
+        revertirPagoIds = JSON.parse(decodeURIComponent(btnRev.dataset.revertirPagos));
+        const esGrupo = revertirPagoIds.length > 1;
+        document.getElementById('mcrp-titulo').textContent = esGrupo ? 'Eliminar cobro grupal' : 'Eliminar abono';
+        document.getElementById('mcrp-texto').textContent = esGrupo
+          ? `¿Deseas eliminar el cobro de ${formatearSoles(btnRev.dataset.revertirMonto)} de ${revertirPagoIds.length} trabajo(s) de "${btnRev.dataset.revertirCliente}"? Los pedidos volverán a "Por cobrar".`
+          : `¿Deseas eliminar el abono de ${formatearSoles(btnRev.dataset.revertirMonto)} de "${btnRev.dataset.revertirCliente}"? El pedido volverá a "Por cobrar".`;
+        const m = document.getElementById('modal-confirmar-revertir-pago');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    });
+
+    document.getElementById('btn-cerrar-mdpo').addEventListener('click', () => {
+      const m = document.getElementById('modal-detalle-pago-ot');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('btn-mcrp-cancelar').addEventListener('click', () => {
+      const m = document.getElementById('modal-confirmar-revertir-pago');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('btn-mcrp-confirmar').addEventListener('click', () => {
+      const afectados = new Set();
+      pagos = pagos.filter(p => {
+        if (revertirPagoIds.includes(p.id)) {
+          afectados.add(p.orderId);
+          return false;
+        }
+        return true;
+      });
+      afectados.forEach(sincronizarEstadoPagoOt);
+      guardarEstadoModulosLocal();
+      const m = document.getElementById('modal-confirmar-revertir-pago');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      renderCuentas();
+      renderOrdenes();
+    });
+
+
+    // ================= MODO DE APLICACIÓN Y DATOS DE EMPRESA =================
+    const btnToggleModo = document.getElementById('btn-toggle-modo');
+    const panelModoEl = document.getElementById('panel-modo');
+    const iconoToggleModo = document.getElementById('icono-toggle-modo');
+    const selectOperarioModo = document.getElementById('select-operario-modo');
+    const wrapOperarioFiltro = document.getElementById('wrap-operario-filtro');
+    const avisoModoApp = document.getElementById('aviso-modo-app');
+    const badgeModoApp = document.getElementById('badge-modo-app');
+
+    btnToggleModo.addEventListener('click', () => {
+      const abierto = !panelModoEl.classList.contains('hidden');
+      panelModoEl.classList.toggle('hidden', abierto);
+      iconoToggleModo.textContent = abierto ? 'Mostrar' : 'Ocultar';
+    });
+
+    function aplicarModoAppUI() {
+      const esOperario = modoApp === 'operario';
+      document.querySelectorAll('button[data-modulo-tab]').forEach(btn => {
+        const mod = btn.dataset.moduloTab;
+        const ocultar = esOperario && (mod === 'ordenes' || mod === 'cuentas' || mod === 'clientes');
+        btn.classList.toggle('hidden', ocultar);
+      });
+      if (badgeModoApp) {
+        badgeModoApp.classList.toggle('hidden', !esOperario);
+      }
+      document.querySelectorAll('.btn-modo-app').forEach(btn => {
+        const act = btn.dataset.modoVal === modoApp;
+        btn.className = act
+          ? 'btn-modo-app px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer'
+          : 'btn-modo-app px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      });
+      wrapOperarioFiltro.classList.toggle('hidden', !esOperario);
+
+      if (selectOperarioModo) {
+        const prev = operarioModoFiltro;
+        selectOperarioModo.innerHTML = '<option value="">Todos los operarios</option>' +
+          operarios.map(op => `<option value="${op}">${op}</option>`).join('');
+        selectOperarioModo.value = operarios.includes(prev) ? prev : '';
+      }
+
+      if (esOperario && ['ordenes', 'cuentas', 'clientes'].includes(moduloActivo)) {
+        cambiarModulo('produccion');
+      }
+      renderProduccion();
+    }
+
+    function aplicarCambioModoApp(nuevoModo) {
+      modoApp = nuevoModo;
+      if (modoApp === 'operario') {
+        adminDesbloqueado = false;
+        if (typeof panelAdmin !== 'undefined' && panelAdmin) {
+          panelAdmin.classList.add('hidden');
+        }
+      }
+      guardarEstadoModulosLocal({ soloLocal: true });
+      aplicarModoAppUI();
+      avisoModoApp.textContent = modoApp === 'operario'
+        ? 'Modo Operario activado: solo se ven Inventario y Producción.'
+        : 'Modo actualizado.';
+      avisoModoApp.classList.remove('hidden');
+      setTimeout(() => avisoModoApp.classList.add('hidden'), 3000);
+    }
+
+    document.getElementById('grupo-botones-modo').addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-modo-app');
+      if (!btn) return;
+      const nuevoModo = btn.dataset.modoVal;
+      if (nuevoModo === modoApp) return;
+      if (modoApp === 'operario' && nuevoModo !== 'operario') {
+        solicitarPinAdmin(() => aplicarCambioModoApp(nuevoModo));
+        return;
+      }
+      aplicarCambioModoApp(nuevoModo);
+    });
+
+    selectOperarioModo.addEventListener('change', () => {
+      operarioModoFiltro = selectOperarioModo.value;
+      guardarEstadoModulosLocal({ soloLocal: true });
+      renderProduccion();
+    });
+
+    // Empresa para PDFs
+    const btnToggleEmpresa = document.getElementById('btn-toggle-empresa');
+    const panelEmpresaEl = document.getElementById('panel-empresa');
+    const iconoToggleEmpresa = document.getElementById('icono-toggle-empresa');
+    const empListaBancosEl = document.getElementById('emp-lista-bancos');
+    const empLogoPreview = document.getElementById('emp-logo-preview');
+    const btnQuitarLogo = document.getElementById('btn-quitar-logo');
+
+    btnToggleEmpresa.addEventListener('click', () => {
+      const abierto = !panelEmpresaEl.classList.contains('hidden');
+      panelEmpresaEl.classList.toggle('hidden', abierto);
+      iconoToggleEmpresa.textContent = abierto ? 'Mostrar' : 'Ocultar';
+    });
+
+    function renderBancosEmpresa() {
+      const lista = configEmpresa.bancos || [];
+      empListaBancosEl.innerHTML = lista.map((b, idx) => `
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
+          <input type="text" data-banco-label="${idx}" value="${(b.label || '').replace(/"/g, '&quot;')}" placeholder="Banco / tipo (ej. BCP Soles)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <input type="text" data-banco-num="${idx}" value="${(b.number || '').replace(/"/g, '&quot;')}" placeholder="Número de cuenta o CCI" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <button type="button" data-banco-del="${idx}" class="px-2.5 py-2 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">Quitar</button>
+        </div>
+      `).join('');
+    }
+
+    function cargarFormEmpresa() {
+      document.getElementById('emp-nombre').value = configEmpresa.nombre || '';
+      document.getElementById('emp-direccion').value = configEmpresa.direccion || '';
+      document.getElementById('emp-correo').value = configEmpresa.correo || '';
+      document.getElementById('emp-telefono').value = configEmpresa.telefono || '';
+      document.getElementById('emp-color-primario').value = configEmpresa.colorPrimario || '#0F4C81';
+      document.getElementById('emp-color-secundario').value = configEmpresa.colorSecundario || '#2563EB';
+      if (configEmpresa.logoDataUrl) {
+        empLogoPreview.src = configEmpresa.logoDataUrl;
+        empLogoPreview.classList.remove('hidden');
+        btnQuitarLogo.classList.remove('hidden');
+      } else {
+        empLogoPreview.classList.add('hidden');
+        btnQuitarLogo.classList.add('hidden');
+      }
+      renderBancosEmpresa();
+    }
+
+    document.getElementById('btn-reset-colores-pdf').addEventListener('click', () => {
+      document.getElementById('emp-color-primario').value = '#0F4C81';
+      document.getElementById('emp-color-secundario').value = '#2563EB';
+    });
+
+    document.getElementById('emp-logo-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        configEmpresa.logoDataUrl = reader.result;
+        cargarFormEmpresa();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    btnQuitarLogo.addEventListener('click', () => {
+      configEmpresa.logoDataUrl = '';
+      cargarFormEmpresa();
+    });
+
+    document.getElementById('btn-agregar-banco-emp').addEventListener('click', () => {
+      if (!Array.isArray(configEmpresa.bancos)) configEmpresa.bancos = [];
+      configEmpresa.bancos.push({ label: '', number: '' });
+      renderBancosEmpresa();
+    });
+
+    empListaBancosEl.addEventListener('input', (e) => {
+      const iLab = e.target.dataset.bancoLabel;
+      const iNum = e.target.dataset.bancoNum;
+      if (iLab != null) configEmpresa.bancos[Number(iLab)].label = e.target.value;
+      if (iNum != null) configEmpresa.bancos[Number(iNum)].number = e.target.value;
+    });
+
+    empListaBancosEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-banco-del]');
+      if (!btn) return;
+      configEmpresa.bancos.splice(Number(btn.dataset.bancoDel), 1);
+      renderBancosEmpresa();
+    });
+
+    document.getElementById('form-empresa-pdf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      configEmpresa.nombre = document.getElementById('emp-nombre').value.trim();
+      configEmpresa.direccion = document.getElementById('emp-direccion').value.trim();
+      configEmpresa.correo = document.getElementById('emp-correo').value.trim();
+      configEmpresa.telefono = document.getElementById('emp-telefono').value.trim();
+      configEmpresa.colorPrimario = document.getElementById('emp-color-primario').value;
+      configEmpresa.colorSecundario = document.getElementById('emp-color-secundario').value;
+      guardarEstadoModulosLocal();
+      const av = document.getElementById('aviso-empresa');
+      av.textContent = 'Datos de empresa guardados para los PDFs.';
+      av.classList.remove('hidden');
+      setTimeout(() => av.classList.add('hidden'), 3000);
+    });
+
+    cargarFormEmpresa();
+    aplicarModoAppUI();
+
+    renderTarifasGenerales();
+    renderClientes();
+    renderOrdenes();
+    renderProduccion();
+    renderCuentas();
 
     renderOperarios();
     render();
