@@ -777,9 +777,14 @@
           <h2>Órdenes de Trabajo</h2>
           <p>Registro correlativo (OT-001...), tarifas por millar y control de cobros.</p>
         </div>
-        <button id="btn-nueva-ot" type="button" class="v-btn v-btn-primary self-start sm:self-auto">
-          + Nueva OT
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button id="btn-abrir-exportar-ot" type="button" class="v-btn v-btn-ghost">
+            Exportar Excel
+          </button>
+          <button id="btn-nueva-ot" type="button" class="v-btn v-btn-primary">
+            + Nueva OT
+          </button>
+        </div>
       </div>
 
       <div class="v-kpis">
@@ -1272,6 +1277,52 @@
 
       <!-- Lista de registros del mes seleccionado -->
       <div id="lista-historial-mes" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal para exportar ventas (Órdenes de Trabajo) a Excel por rango de fechas -->
+  <div id="modal-exportar-ot" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Exportar ventas (OT) a Excel</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Selecciona el rango de fechas de registro para descargar el archivo .xlsx.</p>
+        </div>
+        <button id="btn-cerrar-exportar-ot" type="button" class="text-slate-400 hover:text-slate-600 text-lg leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5" id="export-ot-presets">
+        <button type="button" data-preset="mes" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Este mes</button>
+        <button type="button" data-preset="7d" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Últimos 7 días</button>
+        <button type="button" data-preset="mes_ant" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Mes anterior</button>
+        <button type="button" data-preset="todo" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Todo</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="export-ot-desde" class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
+          <input id="export-ot-desde" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="export-ot-hasta" class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
+          <input id="export-ot-hasta" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
+      <div id="export-ot-resumen" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700">
+        0 órdenes en este rango.
+      </div>
+
+      <p id="error-exportar-ot" class="hidden text-xs font-medium text-red-600"></p>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-cancelar-exportar-ot" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirmar-exportar-ot" type="button" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer">
+          Descargar Excel (.xlsx)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -4104,6 +4155,193 @@
     inputBuscarOt.addEventListener('input', renderOrdenes);
     selectFiltroEstadoOt.addEventListener('change', renderOrdenes);
     selectFiltroServicioOt.addEventListener('change', renderOrdenes);
+
+    // Exportar ventas (Órdenes de Trabajo) a Excel con rango de fechas
+    const modalExportarOt = document.getElementById('modal-exportar-ot');
+    const btnAbrirExportarOt = document.getElementById('btn-abrir-exportar-ot');
+    const btnCerrarExportarOt = document.getElementById('btn-cerrar-exportar-ot');
+    const btnCancelarExportarOt = document.getElementById('btn-cancelar-exportar-ot');
+    const btnConfirmarExportarOt = document.getElementById('btn-confirmar-exportar-ot');
+    const inputExportOtDesde = document.getElementById('export-ot-desde');
+    const inputExportOtHasta = document.getElementById('export-ot-hasta');
+    const resumenExportOt = document.getElementById('export-ot-resumen');
+    const errorExportOt = document.getElementById('error-exportar-ot');
+
+    function fechaLocalIso(ms) {
+      if (!ms) return '';
+      const d = new Date(ms);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function obtenerOrdenesEnRango(desde, hasta) {
+      return ordenes
+        .filter(ot => {
+          const f = fechaLocalIso(ot.createdAt || ot.updatedAt);
+          if (!f) return !desde && !hasta;
+          if (desde && f < desde) return false;
+          if (hasta && f > hasta) return false;
+          return true;
+        })
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
+    function actualizarResumenExportOt() {
+      const desde = inputExportOtDesde.value;
+      const hasta = inputExportOtHasta.value;
+      errorExportOt.classList.add('hidden');
+      if (desde && hasta && desde > hasta) {
+        resumenExportOt.textContent = 'La fecha "Desde" no puede ser mayor que "Hasta".';
+        btnConfirmarExportarOt.disabled = true;
+        btnConfirmarExportarOt.classList.add('opacity-50');
+        return;
+      }
+      const lista = obtenerOrdenesEnRango(desde, hasta);
+      const total = lista.reduce((s, o) => s + Number(o.cost || 0), 0);
+      const saldo = lista.reduce((s, o) => s + saldoPendienteOt(o), 0);
+      resumenExportOt.innerHTML = `<strong>${lista.length}</strong> ${lista.length === 1 ? 'orden encontrada' : 'órdenes encontradas'} · Total ventas: <strong>${formatearSoles(total)}</strong> · Por cobrar: <strong>${formatearSoles(saldo)}</strong>`;
+      const sinDatos = lista.length === 0;
+      btnConfirmarExportarOt.disabled = sinDatos;
+      btnConfirmarExportarOt.classList.toggle('opacity-50', sinDatos);
+    }
+
+    function aplicarPresetExportOt(preset) {
+      const hoy = new Date();
+      const hoyIso = fechaLocalIso(hoy.getTime());
+      if (preset === 'mes') {
+        const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        inputExportOtDesde.value = fechaLocalIso(inicioMes.getTime());
+        inputExportOtHasta.value = hoyIso;
+      } else if (preset === '7d') {
+        const hace7 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 6);
+        inputExportOtDesde.value = fechaLocalIso(hace7.getTime());
+        inputExportOtHasta.value = hoyIso;
+      } else if (preset === 'mes_ant') {
+        const iniAnt = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+        const finAnt = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+        inputExportOtDesde.value = fechaLocalIso(iniAnt.getTime());
+        inputExportOtHasta.value = fechaLocalIso(finAnt.getTime());
+      } else {
+        inputExportOtDesde.value = '';
+        inputExportOtHasta.value = '';
+      }
+      actualizarResumenExportOt();
+    }
+
+    function cerrarModalExportOt() {
+      modalExportarOt.classList.add('hidden');
+      modalExportarOt.classList.remove('flex');
+    }
+
+    if (btnAbrirExportarOt) {
+      btnAbrirExportarOt.addEventListener('click', () => {
+        aplicarPresetExportOt('mes');
+        modalExportarOt.classList.remove('hidden');
+        modalExportarOt.classList.add('flex');
+      });
+    }
+    if (btnCerrarExportarOt) btnCerrarExportarOt.addEventListener('click', cerrarModalExportOt);
+    if (btnCancelarExportarOt) btnCancelarExportarOt.addEventListener('click', cerrarModalExportOt);
+    if (inputExportOtDesde) inputExportOtDesde.addEventListener('change', actualizarResumenExportOt);
+    if (inputExportOtHasta) inputExportOtHasta.addEventListener('change', actualizarResumenExportOt);
+
+    const presetsExportEl = document.getElementById('export-ot-presets');
+    if (presetsExportEl) {
+      presetsExportEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-preset]');
+        if (!btn) return;
+        aplicarPresetExportOt(btn.dataset.preset);
+      });
+    }
+
+    if (btnConfirmarExportarOt) {
+      btnConfirmarExportarOt.addEventListener('click', () => {
+        const desde = inputExportOtDesde.value;
+        const hasta = inputExportOtHasta.value;
+        if (desde && hasta && desde > hasta) {
+          errorExportOt.textContent = 'Corrige el rango de fechas antes de exportar.';
+          errorExportOt.classList.remove('hidden');
+          return;
+        }
+        const lista = obtenerOrdenesEnRango(desde, hasta);
+        if (lista.length === 0) {
+          errorExportOt.textContent = 'No hay órdenes de trabajo en ese rango de fechas.';
+          errorExportOt.classList.remove('hidden');
+          return;
+        }
+
+        const filas = [[
+          'N° OT', 'Fecha Registro', 'Fecha Entrega', 'Cliente', 'Servicio',
+          'Descripción', 'Cantidad', 'Placas', 'Medida', 'Papel', 'Acabados',
+          'Operario', 'Estado Producción', 'Total Venta (S/)', 'Abonado (S/)',
+          'Saldo Pendiente (S/)', 'Estado Pago', 'Notas'
+        ]];
+
+        let sumaTotal = 0;
+        let sumaAbonado = 0;
+        let sumaSaldo = 0;
+
+        lista.forEach(ot => {
+          const total = Number(ot.cost || 0);
+          const abonadoPagos = totalPagadoOt(ot.id);
+          const abonado = abonadoPagos > 0 ? Math.min(total, abonadoPagos) : (ot.paid ? total : 0);
+          const saldo = saldoPendienteOt(ot);
+          sumaTotal += total;
+          sumaAbonado += abonado;
+          sumaSaldo += saldo;
+
+          const acabados = [];
+          if (ot.laminationType && ot.serviceType !== 'plastificado') {
+            acabados.push(`Plastificado ${ot.laminationType}${ot.laminationCost ? ' (S/ ' + Number(ot.laminationCost).toFixed(2) + ')' : ''}`);
+          }
+          if (Number(ot.dieCuttingCost || 0) > 0 || ot.dieCuttingQuantity) {
+            acabados.push(`Troquelado${ot.dieCuttingQuantity ? ' ' + ot.dieCuttingQuantity : ''}${ot.dieCuttingCost ? ' (S/ ' + Number(ot.dieCuttingCost).toFixed(2) + ')' : ''}`);
+          }
+          if (Number(ot.cuttingCost || 0) > 0 || ot.cuttingQuantity) {
+            acabados.push(`Corte${ot.cuttingQuantity ? ' ' + ot.cuttingQuantity : ''}${ot.cuttingCost ? ' (S/ ' + Number(ot.cuttingCost).toFixed(2) + ')' : ''}`);
+          }
+
+          const estadoPago = saldo <= 0.009 ? 'Pagado' : (abonado > 0 ? 'Parcial' : 'Pendiente');
+          const fechaReg = ot.createdAt ? new Date(ot.createdAt).toLocaleDateString('es-PE') : '';
+          const fechaEnt = ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '';
+
+          filas.push([
+            codigoOt(ot),
+            fechaReg,
+            fechaEnt,
+            nombreClientePorId(ot.clientId),
+            etiquetaServicioOt(ot),
+            ot.description || '',
+            ot.quantity || '',
+            ot.plateQuantity || '',
+            ot.size || '',
+            ot.paperSupply || '',
+            acabados.join(' | '),
+            ot.assignedTo || 'Sin asignar',
+            etiquetaEstadoOt(ot.status),
+            Number(total.toFixed(2)),
+            Number(abonado.toFixed(2)),
+            Number(saldo.toFixed(2)),
+            estadoPago,
+            ot.notes || ''
+          ]);
+        });
+
+        filas.push([
+          'TOTALES', '', '', '', '', '', '', '', '', '', '', '', '',
+          Number(sumaTotal.toFixed(2)),
+          Number(sumaAbonado.toFixed(2)),
+          Number(sumaSaldo.toFixed(2)),
+          '', ''
+        ]);
+
+        const sufijo = (desde || hasta)
+          ? `${desde || 'inicio'}_a_${hasta || 'hoy'}`
+          : 'completo';
+        exportarTablaExcel(filas, `ventas_ot_${sufijo}`, 'Ventas OT');
+        cerrarModalExportOt();
+      });
+    }
 
     vistaOrdenesEl.addEventListener('click', (e) => {
       const btnPag = e.target.closest('button[data-ot-pagar]');
