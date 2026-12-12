@@ -1114,8 +1114,8 @@
             <select id="ot-operario" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
           </div>
           <div class="sm:col-span-8">
-            <label for="ot-descripcion" class="block text-xs font-semibold text-slate-600 mb-1">Descripción del trabajo</label>
-            <input id="ot-descripcion" type="text" required placeholder="Ej. 2000 volantes A5 couché 150g" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <label for="ot-descripcion" class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Impresión</label>
+            <input id="ot-descripcion" type="text" required placeholder="Ej. Selección, Tira y retira, Pantone..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div class="sm:col-span-4">
             <label for="ot-servicio" class="block text-xs font-semibold text-slate-600 mb-1">Servicio principal</label>
@@ -4127,7 +4127,7 @@
               <dl class="v-info" style="margin-top:8px">
                 <div><dt>Tamaño</dt><dd>${ot.size || '—'}</dd></div>
                 <div><dt>Cantidad</dt><dd>${ot.quantity || '—'}</dd></div>
-                <div><dt>Trabajo</dt><dd>${ot.description}</dd></div>
+                <div><dt>Tipo de Impresión</dt><dd>${ot.description}</dd></div>
                 <div><dt>Servicio</dt><dd>${etiquetaServicioOt(ot)}${ot.assignedTo ? ` · Operario: ${ot.assignedTo}` : ''}</dd></div>
               </dl>
             </div>
@@ -4482,7 +4482,7 @@
               <dl class="v-info" style="margin-top:8px">
                 <div><dt>Tamaño</dt><dd>${ot.size || '—'}</dd></div>
                 <div><dt>Cantidad</dt><dd>${ot.quantity || '—'}</dd></div>
-                <div><dt>Trabajo</dt><dd>${ot.description}</dd></div>
+                <div><dt>Tipo de Impresión</dt><dd>${ot.description}</dd></div>
                 <div><dt>Servicio</dt><dd>${etiquetaServicioOt(ot)}${ot.assignedTo ? ` · Operario: ${ot.assignedTo}` : ''}</dd></div>
               </dl>
             </div>
