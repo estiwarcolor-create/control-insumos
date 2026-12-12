@@ -4123,15 +4123,15 @@
               <span class="v-amount">${formatearSoles(ot.cost || 0)}</span>
             </div>
             <div>
-              <h3 class="v-title">${ot.description}</h3>
+              <h3 class="v-title">${nombreClientePorId(ot.clientId)}</h3>
               <dl class="v-info" style="margin-top:8px">
-                <div><dt>Cliente</dt><dd>${nombreClientePorId(ot.clientId)}</dd></div>
+                <div><dt>Tamaño</dt><dd>${ot.size || '—'}</dd></div>
+                <div><dt>Cantidad</dt><dd>${ot.quantity || '—'}</dd></div>
+                <div><dt>Trabajo</dt><dd>${ot.description}</dd></div>
                 <div><dt>Servicio</dt><dd>${etiquetaServicioOt(ot)}${ot.assignedTo ? ` · Operario: ${ot.assignedTo}` : ''}</dd></div>
               </dl>
             </div>
             <div class="v-meta">
-              ${ot.quantity ? `<span class="v-chip">Cant: ${ot.quantity}</span>` : ''}
-              ${ot.size ? `<span class="v-chip">Tam: ${ot.size}</span>` : ''}
               ${ot.plateQuantity ? `<span class="v-chip">Placas: ${ot.plateQuantity}</span>` : ''}
               <span class="v-chip${vEntregaVencida(ot) ? ' late' : ''}">${vIco('cal')}Entrega: ${entrega}${vEntregaVencida(ot) ? ' · vencida' : ''}</span>
               ${tieneAdelanto ? `<span class="v-chip warn">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(saldo)}</span>` : ''}
