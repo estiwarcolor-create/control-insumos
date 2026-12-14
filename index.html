@@ -49,7 +49,7 @@
 
     /* Barra superior */
     .topbar{background:var(--ink);color:#fff}
-    @media(min-width:1024px){.topbar{position:sticky;top:0;z-index:30}}
+    @media(min-width:1024px){.topbar{position:sticky;top:0;z-index:40}}
     #seccion-admin{scroll-margin-top:1rem}
     @media(min-width:1024px){#seccion-admin{scroll-margin-top:6rem}}
     .topbar h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;line-height:1.1;letter-spacing:.01em}
@@ -5569,7 +5569,52 @@
       const reader = new FileReader();
       reader.onload = () => {
         configEmpresa.logoDataUrl = reader.result;
-        // Centro de notificaciones (OTs vencidas + insumos por reponer)
+        cargarFormEmpresa();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    btnQuitarLogo.addEventListener('click', () => {
+      configEmpresa.logoDataUrl = '';
+      cargarFormEmpresa();
+    });
+
+    document.getElementById('btn-agregar-banco-emp').addEventListener('click', () => {
+      if (!Array.isArray(configEmpresa.bancos)) configEmpresa.bancos = [];
+      configEmpresa.bancos.push({ label: '', number: '' });
+      renderBancosEmpresa();
+    });
+
+    empListaBancosEl.addEventListener('input', (e) => {
+      const iLab = e.target.dataset.bancoLabel;
+      const iNum = e.target.dataset.bancoNum;
+      if (iLab != null) configEmpresa.bancos[Number(iLab)].label = e.target.value;
+      if (iNum != null) configEmpresa.bancos[Number(iNum)].number = e.target.value;
+    });
+
+    empListaBancosEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-banco-del]');
+      if (!btn) return;
+      configEmpresa.bancos.splice(Number(btn.dataset.bancoDel), 1);
+      renderBancosEmpresa();
+    });
+
+    document.getElementById('form-empresa-pdf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      configEmpresa.nombre = document.getElementById('emp-nombre').value.trim();
+      configEmpresa.direccion = document.getElementById('emp-direccion').value.trim();
+      configEmpresa.correo = document.getElementById('emp-correo').value.trim();
+      configEmpresa.telefono = document.getElementById('emp-telefono').value.trim();
+      configEmpresa.colorPrimario = document.getElementById('emp-color-primario').value;
+      configEmpresa.colorSecundario = document.getElementById('emp-color-secundario').value;
+      guardarEstadoModulosLocal();
+      const av = document.getElementById('aviso-empresa');
+      av.textContent = 'Datos de empresa guardados para los PDFs.';
+      av.classList.remove('hidden');
+      setTimeout(() => av.classList.add('hidden'), 3000);
+    });
+
+    // Centro de notificaciones (avances de producción + OTs vencidas + insumos por reponer)
     const btnNotificaciones = document.getElementById('btn-notificaciones');
     const panelNotificaciones = document.getElementById('panel-notificaciones');
     const btnCerrarNotificaciones = document.getElementById('btn-cerrar-notificaciones');
@@ -5707,49 +5752,7 @@
     if (btnNotificaciones && panelNotificaciones) {
       btnNotificaciones.addEventListener('click', (e) => {
         e.stopPropagation();
-        let toastProdActualId = null;
-    let toastProdTimer = null;
-    const toastProdEl = document.getElementById('toast-produccion');
-    const toastProdTitulo = document.getElementById('toast-prod-titulo');
-    const toastProdDetalle = document.getElementById('toast-prod-detalle');
-    const btnCerrarToastProd = document.getElementById('btn-cerrar-toast-prod');
-    const btnVerToastProd = document.getElementById('btn-ver-toast-prod');
-    const btnOkToastProd = document.getElementById('btn-ok-toast-prod');
-
-    function ocultarToastProduccion() {
-      if (toastProdEl) toastProdEl.classList.add('hidden');
-      if (toastProdTimer) { clearTimeout(toastProdTimer); toastProdTimer = null; }
-    }
-
-    function mostrarToastProduccion(n) {
-      if (!toastProdEl || !n) return;
-      toastProdActualId = n.id;
-      toastProdTitulo.textContent = `${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}`;
-      toastProdDetalle.textContent = `${n.estadoAnterior || ''} → ${n.estadoNuevo || ''}${n.operario ? ' · Operario: ' + n.operario : ''}`;
-      toastProdEl.classList.remove('hidden');
-      if (toastProdTimer) clearTimeout(toastProdTimer);
-      toastProdTimer = setTimeout(ocultarToastProduccion, 12000);
-    }
-
-    if (btnCerrarToastProd) btnCerrarToastProd.addEventListener('click', ocultarToastProduccion);
-    if (btnVerToastProd) {
-      btnVerToastProd.addEventListener('click', () => {
-        ocultarToastProduccion();
-        cambiarModulo('produccion');
-      });
-    }
-    if (btnOkToastProd) {
-      btnOkToastProd.addEventListener('click', () => {
-        if (toastProdActualId) {
-          notificacionesProduccion = notificacionesProduccion.filter(x => x.id !== toastProdActualId);
-          guardarEstadoModulosLocal();
-          actualizarNotificaciones();
-        }
-        ocultarToastProduccion();
-      });
-    }
-
-    actualizarNotificaciones();
+        actualizarNotificaciones();
         const abierto = !panelNotificaciones.classList.contains('hidden');
         panelNotificaciones.classList.toggle('hidden', abierto);
         btnNotificaciones.setAttribute('aria-expanded', abierto ? 'false' : 'true');
@@ -5797,52 +5800,50 @@
         cerrarPanelNotificaciones();
       }
     });
+
+    let toastProdActualId = null;
+    let toastProdTimer = null;
+    const toastProdEl = document.getElementById('toast-produccion');
+    const toastProdTitulo = document.getElementById('toast-prod-titulo');
+    const toastProdDetalle = document.getElementById('toast-prod-detalle');
+    const btnCerrarToastProd = document.getElementById('btn-cerrar-toast-prod');
+    const btnVerToastProd = document.getElementById('btn-ver-toast-prod');
+    const btnOkToastProd = document.getElementById('btn-ok-toast-prod');
+
+    function ocultarToastProduccion() {
+      if (toastProdEl) toastProdEl.classList.add('hidden');
+      if (toastProdTimer) { clearTimeout(toastProdTimer); toastProdTimer = null; }
+    }
+
+    function mostrarToastProduccion(n) {
+      if (!toastProdEl || !n) return;
+      toastProdActualId = n.id;
+      toastProdTitulo.textContent = `${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}`;
+      toastProdDetalle.textContent = `${n.estadoAnterior || ''} → ${n.estadoNuevo || ''}${n.operario ? ' · Operario: ' + n.operario : ''}`;
+      toastProdEl.classList.remove('hidden');
+      if (toastProdTimer) clearTimeout(toastProdTimer);
+      toastProdTimer = setTimeout(ocultarToastProduccion, 12000);
+    }
+
+    if (btnCerrarToastProd) btnCerrarToastProd.addEventListener('click', ocultarToastProduccion);
+    if (btnVerToastProd) {
+      btnVerToastProd.addEventListener('click', () => {
+        ocultarToastProduccion();
+        cambiarModulo('produccion');
+      });
+    }
+    if (btnOkToastProd) {
+      btnOkToastProd.addEventListener('click', () => {
+        if (toastProdActualId) {
+          notificacionesProduccion = notificacionesProduccion.filter(x => x.id !== toastProdActualId);
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+        }
+        ocultarToastProduccion();
+      });
+    }
+
     actualizarNotificaciones();
-
-    cargarFormEmpresa();
-      };
-      reader.readAsDataURL(file);
-    });
-
-    btnQuitarLogo.addEventListener('click', () => {
-      configEmpresa.logoDataUrl = '';
-      cargarFormEmpresa();
-    });
-
-    document.getElementById('btn-agregar-banco-emp').addEventListener('click', () => {
-      if (!Array.isArray(configEmpresa.bancos)) configEmpresa.bancos = [];
-      configEmpresa.bancos.push({ label: '', number: '' });
-      renderBancosEmpresa();
-    });
-
-    empListaBancosEl.addEventListener('input', (e) => {
-      const iLab = e.target.dataset.bancoLabel;
-      const iNum = e.target.dataset.bancoNum;
-      if (iLab != null) configEmpresa.bancos[Number(iLab)].label = e.target.value;
-      if (iNum != null) configEmpresa.bancos[Number(iNum)].number = e.target.value;
-    });
-
-    empListaBancosEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-banco-del]');
-      if (!btn) return;
-      configEmpresa.bancos.splice(Number(btn.dataset.bancoDel), 1);
-      renderBancosEmpresa();
-    });
-
-    document.getElementById('form-empresa-pdf').addEventListener('submit', (e) => {
-      e.preventDefault();
-      configEmpresa.nombre = document.getElementById('emp-nombre').value.trim();
-      configEmpresa.direccion = document.getElementById('emp-direccion').value.trim();
-      configEmpresa.correo = document.getElementById('emp-correo').value.trim();
-      configEmpresa.telefono = document.getElementById('emp-telefono').value.trim();
-      configEmpresa.colorPrimario = document.getElementById('emp-color-primario').value;
-      configEmpresa.colorSecundario = document.getElementById('emp-color-secundario').value;
-      guardarEstadoModulosLocal();
-      const av = document.getElementById('aviso-empresa');
-      av.textContent = 'Datos de empresa guardados para los PDFs.';
-      av.classList.remove('hidden');
-      setTimeout(() => av.classList.add('hidden'), 3000);
-    });
 
     cargarFormEmpresa();
     aplicarModoAppUI();
