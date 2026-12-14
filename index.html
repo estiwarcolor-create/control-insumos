@@ -1559,6 +1559,7 @@
     let ordenes = [];
     let pagos = [];
     let notificacionesProduccion = [];
+    let notificacionesVencidasOk = {};
     let correlativoOT = 1;
     let tarifasGenerales = {};
     let modoApp = 'admin'; // 'admin' | 'operario' | 'mixto'
@@ -1598,6 +1599,7 @@
         if (Array.isArray(parsedMod.ordenes)) ordenes = parsedMod.ordenes;
         if (Array.isArray(parsedMod.pagos)) pagos = parsedMod.pagos;
         if (Array.isArray(parsedMod.notificacionesProduccion)) notificacionesProduccion = parsedMod.notificacionesProduccion;
+        if (parsedMod.notificacionesVencidasOk && typeof parsedMod.notificacionesVencidasOk === 'object') notificacionesVencidasOk = parsedMod.notificacionesVencidasOk;
         if (typeof parsedMod.correlativoOT === 'number') correlativoOT = parsedMod.correlativoOT;
         if (parsedMod.tarifasGenerales && typeof parsedMod.tarifasGenerales === 'object') tarifasGenerales = parsedMod.tarifasGenerales;
         if (['admin', 'operario', 'mixto'].includes(parsedMod.modoApp)) modoApp = parsedMod.modoApp;
@@ -1663,7 +1665,7 @@
       const soloLocal = opts && opts.soloLocal;
       try {
         localStorage.setItem(STORAGE_KEY_MODULOS, JSON.stringify({
-          clientes, ordenes, pagos, notificacionesProduccion, correlativoOT, tarifasGenerales,
+          clientes, ordenes, pagos, notificacionesProduccion, notificacionesVencidasOk, correlativoOT, tarifasGenerales,
           modoApp, operarioModoFiltro, configEmpresa
         }));
       } catch (err) {
@@ -1676,6 +1678,7 @@
           ordenes: JSON.parse(JSON.stringify(ordenes)),
           pagos: JSON.parse(JSON.stringify(pagos)),
           notificacionesProduccion: JSON.parse(JSON.stringify(notificacionesProduccion)),
+          notificacionesVencidasOk: JSON.parse(JSON.stringify(notificacionesVencidasOk || {})),
           correlativoOT: Number(correlativoOT) || 1,
           tarifasGenerales: JSON.parse(JSON.stringify(tarifasGenerales)),
           configEmpresa: JSON.parse(JSON.stringify(configEmpresa)),
@@ -2684,6 +2687,7 @@
             if (Array.isArray(data.ordenes)) ordenes = data.ordenes;
             if (Array.isArray(data.pagos)) pagos = data.pagos;
             if (Array.isArray(data.notificacionesProduccion)) notificacionesProduccion = data.notificacionesProduccion;
+            if (data.notificacionesVencidasOk && typeof data.notificacionesVencidasOk === 'object') notificacionesVencidasOk = data.notificacionesVencidasOk;
             if (erpSnapshotListo && modoApp !== 'operario' && Array.isArray(notificacionesProduccion)) {
               const nuevas = notificacionesProduccion.filter(n => n && n.id && !prevNotifIds.has(n.id));
               if (nuevas.length > 0 && typeof mostrarToastProduccion === 'function') {
@@ -4141,6 +4145,7 @@
       }
 
       listaOrdenesEl.innerHTML = filtradas.map(ot => {
+        const registro = ot.createdAt ? new Date(ot.createdAt).toLocaleDateString('es-PE') : '—';
         const entrega = ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '—';
         const confirmando = confirmarEliminarOtId === ot.id;
         const abonado = totalPagadoOt(ot.id);
@@ -4168,6 +4173,7 @@
             </div>
             <div class="v-meta">
               ${ot.plateQuantity ? `<span class="v-chip">Placas: ${ot.plateQuantity}</span>` : ''}
+              <span class="v-chip">${vIco('cal')}Registro: ${registro}</span>
               <span class="v-chip${vEntregaVencida(ot) ? ' late' : ''}">${vIco('cal')}Entrega: ${entrega}${vEntregaVencida(ot) ? ' · vencida' : ''}</span>
               ${tieneAdelanto ? `<span class="v-chip warn">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(saldo)}</span>` : ''}
             </div>
@@ -5628,7 +5634,7 @@
       hoy.setHours(0, 0, 0, 0);
 
       const otsVencidas = ordenes
-        .filter(ot => vEntregaVencida(ot))
+        .filter(ot => vEntregaVencida(ot) && notificacionesVencidasOk[ot.id] !== (ot.dueDate || 1))
         .sort((a, b) => (a.dueDate || 0) - (b.dueDate || 0));
 
       const insumosReponer = productos
@@ -5699,7 +5705,10 @@
       if (otsVencidas.length > 0) {
         htmlNotif += `
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700 mb-1.5">OTs vencidas (${otsVencidas.length})</p>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700">OTs vencidas (${otsVencidas.length})</p>
+              ${puedeConfirmarOk && otsVencidas.length > 1 ? '<button type="button" data-notif-vencida-ok-all="1" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Marcar todo OK</button>' : ''}
+            </div>
             <div class="space-y-1.5">
               ${otsVencidas.map(ot => {
                 const d = new Date(ot.dueDate);
@@ -5707,13 +5716,16 @@
                 const dias = Math.max(1, Math.round((hoy.getTime() - d.getTime()) / 86400000));
                 const entregaStr = new Date(ot.dueDate).toLocaleDateString('es-PE');
                 return `
-                  <button type="button" data-notif-ir="ot" class="w-full text-left rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 px-3 py-2 transition cursor-pointer">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-bold text-slate-900">${codigoOt(ot)} · ${nombreClientePorId(ot.clientId)}</span>
-                      <span class="text-[11px] font-bold text-rose-700 shrink-0">Hace ${dias} ${dias === 1 ? 'día' : 'días'}</span>
-                    </div>
-                    <p class="text-slate-600 truncate mt-0.5">${ot.description || 'Sin detalle'} · Entrega: ${entregaStr}</p>
-                  </button>
+                  <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 flex items-center justify-between gap-2">
+                    <button type="button" data-notif-ir="ot" class="text-left min-w-0 flex-1 cursor-pointer">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-900 truncate">${codigoOt(ot)} · ${nombreClientePorId(ot.clientId)}</span>
+                        <span class="text-[11px] font-bold text-rose-700 shrink-0">Hace ${dias} ${dias === 1 ? 'día' : 'días'}</span>
+                      </div>
+                      <p class="text-slate-600 truncate mt-0.5">${ot.description || 'Sin detalle'} · Entrega: ${entregaStr}</p>
+                    </button>
+                    ${puedeConfirmarOk ? `<button type="button" data-notif-vencida-ok="${ot.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 cursor-pointer">OK</button>` : ''}
+                  </div>
                 `;
               }).join('')}
             </div>
@@ -5776,6 +5788,26 @@
         if (btnOkAll) {
           e.stopPropagation();
           notificacionesProduccion = [];
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
+        const btnVencOk = e.target.closest('button[data-notif-vencida-ok]');
+        if (btnVencOk) {
+          e.stopPropagation();
+          const otId = btnVencOk.dataset.notifVencidaOk;
+          const otObj = ordenes.find(o => o.id === otId);
+          notificacionesVencidasOk[otId] = otObj && otObj.dueDate ? otObj.dueDate : 1;
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
+        const btnVencOkAll = e.target.closest('button[data-notif-vencida-ok-all]');
+        if (btnVencOkAll) {
+          e.stopPropagation();
+          ordenes.filter(ot => vEntregaVencida(ot)).forEach(ot => {
+            notificacionesVencidasOk[ot.id] = ot.dueDate || 1;
+          });
           guardarEstadoModulosLocal();
           actualizarNotificaciones();
           return;
