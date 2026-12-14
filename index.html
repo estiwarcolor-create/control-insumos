@@ -314,6 +314,25 @@
           <button id="btn-abrir-etiquetas" type="button" class="tb-btn solid cursor-pointer">Imprimir etiquetas</button>
           <button id="btn-ir-admin" type="button" class="tb-btn cursor-pointer">Administración</button>
           <button id="btn-bloquear-app" type="button" class="tb-btn cursor-pointer" title="Bloquear pantalla">Salir</button>
+          <div class="relative">
+            <button id="btn-notificaciones" type="button" class="tb-btn relative inline-flex items-center justify-center px-2.5 cursor-pointer" title="Notificaciones: OTs vencidas e insumos por reponer" aria-expanded="false" aria-label="Notificaciones">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span id="badge-notif-count" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.5 min-w-[18px] text-[10px] leading-none font-bold rounded-full bg-rose-500 text-white text-center shadow">0</span>
+            </button>
+            <div id="panel-notificaciones" class="hidden fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-h-[75vh] overflow-y-auto bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 z-50">
+              <div class="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">Notificaciones</h3>
+                  <span id="notif-resumen-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">0</span>
+                </div>
+                <button id="btn-cerrar-notificaciones" type="button" class="text-slate-400 hover:text-slate-600 text-lg leading-none px-1 cursor-pointer">&times;</button>
+              </div>
+              <div id="lista-notificaciones" class="p-3 space-y-3 text-xs"></div>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -1539,6 +1558,7 @@
     let clientes = [];
     let ordenes = [];
     let pagos = [];
+    let notificacionesProduccion = [];
     let correlativoOT = 1;
     let tarifasGenerales = {};
     let modoApp = 'admin'; // 'admin' | 'operario' | 'mixto'
@@ -1577,6 +1597,7 @@
         if (Array.isArray(parsedMod.clientes)) clientes = parsedMod.clientes;
         if (Array.isArray(parsedMod.ordenes)) ordenes = parsedMod.ordenes;
         if (Array.isArray(parsedMod.pagos)) pagos = parsedMod.pagos;
+        if (Array.isArray(parsedMod.notificacionesProduccion)) notificacionesProduccion = parsedMod.notificacionesProduccion;
         if (typeof parsedMod.correlativoOT === 'number') correlativoOT = parsedMod.correlativoOT;
         if (parsedMod.tarifasGenerales && typeof parsedMod.tarifasGenerales === 'object') tarifasGenerales = parsedMod.tarifasGenerales;
         if (['admin', 'operario', 'mixto'].includes(parsedMod.modoApp)) modoApp = parsedMod.modoApp;
@@ -1642,7 +1663,7 @@
       const soloLocal = opts && opts.soloLocal;
       try {
         localStorage.setItem(STORAGE_KEY_MODULOS, JSON.stringify({
-          clientes, ordenes, pagos, correlativoOT, tarifasGenerales,
+          clientes, ordenes, pagos, notificacionesProduccion, correlativoOT, tarifasGenerales,
           modoApp, operarioModoFiltro, configEmpresa
         }));
       } catch (err) {
@@ -1654,6 +1675,7 @@
           clientes: JSON.parse(JSON.stringify(clientes)),
           ordenes: JSON.parse(JSON.stringify(ordenes)),
           pagos: JSON.parse(JSON.stringify(pagos)),
+          notificacionesProduccion: JSON.parse(JSON.stringify(notificacionesProduccion)),
           correlativoOT: Number(correlativoOT) || 1,
           tarifasGenerales: JSON.parse(JSON.stringify(tarifasGenerales)),
           configEmpresa: JSON.parse(JSON.stringify(configEmpresa)),
@@ -2198,6 +2220,7 @@
         return disp <= min;
       }).length;
       btnFiltroBajo.textContent = `Stock bajo (${stockBajoCount})`;
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
 
       const termino = textoBusqueda.trim().toLowerCase();
       const productosFiltrados = productos.filter(prod => {
@@ -2658,6 +2681,7 @@
             if (Array.isArray(data.clientes)) clientes = data.clientes;
             if (Array.isArray(data.ordenes)) ordenes = data.ordenes;
             if (Array.isArray(data.pagos)) pagos = data.pagos;
+            if (Array.isArray(data.notificacionesProduccion)) notificacionesProduccion = data.notificacionesProduccion;
             if (typeof data.correlativoOT === 'number') correlativoOT = data.correlativoOT;
             if (data.tarifasGenerales && typeof data.tarifasGenerales === 'object') {
               tarifasGenerales = data.tarifasGenerales;
@@ -2674,6 +2698,7 @@
             if (typeof renderCuentas === 'function') renderCuentas();
             if (typeof renderHistorialCuentas === 'function') renderHistorialCuentas();
             if (typeof cargarFormEmpresa === 'function') cargarFormEmpresa();
+            if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
             actualizarBadgeNube('ok');
           } else {
             guardarEstadoModulosLocal();
@@ -3376,7 +3401,7 @@
       if (estaOculto) {
         avisoTarifas.classList.add('hidden');
     
-        renderTarifasGenerales();
+            renderTarifasGenerales();
       }
     });
 
@@ -4075,6 +4100,7 @@
     const listaOrdenesEl = document.getElementById('lista-ordenes');
 
     function renderOrdenes() {
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
       const badgeOt = document.getElementById('badge-count-ot');
       if (badgeOt) badgeOt.textContent = ordenes.length;
       const activas = ordenes.filter(o => o.status !== 'terminado').length;
@@ -4410,6 +4436,7 @@
 
     function renderProduccion() {
       const activas = ordenes.filter(o => o.status !== 'terminado').length;
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
       const badgeProd = document.getElementById('badge-count-prod');
       if (badgeProd) badgeProd.textContent = activas;
 
@@ -4512,12 +4539,31 @@
       const ot = ordenes.find(o => o.id === btn.dataset.prodMover);
       if (!ot) return;
       const destino = btn.dataset.prodDestino;
+      const estadoPrevio = ot.status || 'pendiente';
+      const etapasOrden = ['pendiente', 'en_proceso', 'impresion', 'acabado', 'terminado'];
       ot.status = destino;
       ot.updatedAt = Date.now();
       if (destino === 'terminado' && !ot.finishedAt) ot.finishedAt = Date.now();
+      if (etapasOrden.indexOf(destino) > etapasOrden.indexOf(estadoPrevio)) {
+        notificacionesProduccion.unshift({
+          id: 'np_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          orderId: ot.id,
+          numeroOT: codigoOt(ot),
+          cliente: nombreClientePorId(ot.clientId),
+          descripcion: ot.description || '',
+          estadoAnterior: etiquetaEstadoOt(estadoPrevio),
+          estadoNuevo: etiquetaEstadoOt(destino),
+          operario: ot.assignedTo || '',
+          fecha: Date.now()
+        });
+        if (notificacionesProduccion.length > 100) {
+          notificacionesProduccion = notificacionesProduccion.slice(0, 100);
+        }
+      }
       guardarEstadoModulosLocal();
       renderProduccion();
       renderOrdenes();
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
     });
 
 
@@ -5514,7 +5560,191 @@
       const reader = new FileReader();
       reader.onload = () => {
         configEmpresa.logoDataUrl = reader.result;
-        cargarFormEmpresa();
+        // Centro de notificaciones (OTs vencidas + insumos por reponer)
+    const btnNotificaciones = document.getElementById('btn-notificaciones');
+    const panelNotificaciones = document.getElementById('panel-notificaciones');
+    const btnCerrarNotificaciones = document.getElementById('btn-cerrar-notificaciones');
+    const badgeNotifCount = document.getElementById('badge-notif-count');
+    const notifResumenPill = document.getElementById('notif-resumen-pill');
+    const listaNotificacionesEl = document.getElementById('lista-notificaciones');
+
+    function actualizarNotificaciones() {
+      if (!badgeNotifCount || !listaNotificacionesEl) return;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+
+      const otsVencidas = ordenes
+        .filter(ot => vEntregaVencida(ot))
+        .sort((a, b) => (a.dueDate || 0) - (b.dueDate || 0));
+
+      const insumosReponer = productos
+        .map(prod => {
+          const disp = Array.isArray(prod.unidades)
+            ? prod.unidades.filter(u => u.estado === 'DISPONIBLE').length
+            : 0;
+          const min = typeof prod.stockMinimo === 'number' ? prod.stockMinimo : 2;
+          return { prod, disp, min };
+        })
+        .filter(item => item.disp <= item.min)
+        .sort((a, b) => a.disp - b.disp);
+
+      const avancesProd = Array.isArray(notificacionesProduccion) ? notificacionesProduccion : [];
+      const total = avancesProd.length + otsVencidas.length + insumosReponer.length;
+      badgeNotifCount.textContent = total > 99 ? '99+' : String(total);
+      badgeNotifCount.classList.toggle('hidden', total === 0);
+      if (notifResumenPill) {
+        notifResumenPill.textContent = total === 0 ? 'Al día' : `${total} ${total === 1 ? 'alerta' : 'alertas'}`;
+        notifResumenPill.className = total === 0
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+      }
+
+      if (total === 0) {
+        listaNotificacionesEl.innerHTML = `
+          <div class="py-6 text-center text-slate-500">
+            <p class="font-semibold text-emerald-700">Todo al día</p>
+            <p class="mt-1">No tienes avances pendientes, OTs vencidas ni insumos por reponer.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let htmlNotif = '';
+      const puedeConfirmarOk = modoApp !== 'operario';
+
+      if (avancesProd.length > 0) {
+        htmlNotif += `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Avances de producción (${avancesProd.length})</p>
+              ${puedeConfirmarOk && avancesProd.length > 1 ? '<button type="button" data-notif-ok-all="1" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Marcar todo OK</button>' : ''}
+            </div>
+            <div class="space-y-1.5">
+              ${avancesProd.map(n => {
+                const hora = n.fecha ? new Date(n.fecha).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                  <div class="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 flex items-center justify-between gap-2">
+                    <button type="button" data-notif-ir="prod" class="text-left min-w-0 flex-1 cursor-pointer">
+                      <p class="font-bold text-slate-900 truncate">${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}</p>
+                      <p class="text-[11px] font-semibold text-blue-800 mt-0.5">${n.estadoAnterior || ''} → ${n.estadoNuevo || ''}</p>
+                      <p class="text-[11px] text-slate-500 truncate">${n.operario ? 'Operario: ' + n.operario + ' · ' : ''}${hora}${n.descripcion ? ' · ' + n.descripcion : ''}</p>
+                    </button>
+                    ${puedeConfirmarOk ? `<button type="button" data-notif-ok="${n.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 cursor-pointer">OK</button>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (otsVencidas.length > 0) {
+        htmlNotif += `
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700 mb-1.5">OTs vencidas (${otsVencidas.length})</p>
+            <div class="space-y-1.5">
+              ${otsVencidas.map(ot => {
+                const d = new Date(ot.dueDate);
+                d.setHours(0, 0, 0, 0);
+                const dias = Math.max(1, Math.round((hoy.getTime() - d.getTime()) / 86400000));
+                const entregaStr = new Date(ot.dueDate).toLocaleDateString('es-PE');
+                return `
+                  <button type="button" data-notif-ir="ot" class="w-full text-left rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 px-3 py-2 transition cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900">${codigoOt(ot)} · ${nombreClientePorId(ot.clientId)}</span>
+                      <span class="text-[11px] font-bold text-rose-700 shrink-0">Hace ${dias} ${dias === 1 ? 'día' : 'días'}</span>
+                    </div>
+                    <p class="text-slate-600 truncate mt-0.5">${ot.description || 'Sin detalle'} · Entrega: ${entregaStr}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (insumosReponer.length > 0) {
+        htmlNotif += `
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700 mb-1.5">Insumos por reponer (${insumosReponer.length})</p>
+            <div class="space-y-1.5">
+              ${insumosReponer.map(({ prod, disp, min }) => `
+                <button type="button" data-notif-ir="insumo" class="w-full text-left rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 px-3 py-2 transition cursor-pointer">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-900">${prod.nombre || 'Insumo'}</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${disp === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'} shrink-0">${disp} disp. / mín. ${min}</span>
+                  </div>
+                  <p class="text-slate-500 mt-0.5">${prod.codigo || ''} · ${prod.tipo || ''}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      listaNotificacionesEl.innerHTML = htmlNotif;
+    }
+
+    function cerrarPanelNotificaciones() {
+      if (!panelNotificaciones || !btnNotificaciones) return;
+      panelNotificaciones.classList.add('hidden');
+      btnNotificaciones.setAttribute('aria-expanded', 'false');
+    }
+
+    if (btnNotificaciones && panelNotificaciones) {
+      btnNotificaciones.addEventListener('click', (e) => {
+        e.stopPropagation();
+        actualizarNotificaciones();
+        const abierto = !panelNotificaciones.classList.contains('hidden');
+        panelNotificaciones.classList.toggle('hidden', abierto);
+        btnNotificaciones.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+      });
+    }
+    if (btnCerrarNotificaciones) {
+      btnCerrarNotificaciones.addEventListener('click', cerrarPanelNotificaciones);
+    }
+    if (listaNotificacionesEl) {
+      listaNotificacionesEl.addEventListener('click', (e) => {
+        const btnOk = e.target.closest('button[data-notif-ok]');
+        if (btnOk) {
+          e.stopPropagation();
+          const nid = btnOk.dataset.notifOk;
+          notificacionesProduccion = notificacionesProduccion.filter(n => n.id !== nid);
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
+        const btnOkAll = e.target.closest('button[data-notif-ok-all]');
+        if (btnOkAll) {
+          e.stopPropagation();
+          notificacionesProduccion = [];
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
+        const item = e.target.closest('button[data-notif-ir]');
+        if (!item) return;
+        const destino = item.dataset.notifIr;
+        cerrarPanelNotificaciones();
+        if (destino === 'insumo') {
+          cambiarModulo('inventario');
+          if (btnFiltroBajo) btnFiltroBajo.click();
+        } else if (destino === 'prod') {
+          cambiarModulo('produccion');
+        } else {
+          cambiarModulo(modoApp === 'operario' ? 'produccion' : 'ordenes');
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!panelNotificaciones || panelNotificaciones.classList.contains('hidden')) return;
+      if (!panelNotificaciones.contains(e.target) && e.target !== btnNotificaciones && !btnNotificaciones.contains(e.target)) {
+        cerrarPanelNotificaciones();
+      }
+    });
+    actualizarNotificaciones();
+
+    cargarFormEmpresa();
       };
       reader.readAsDataURL(file);
     });
