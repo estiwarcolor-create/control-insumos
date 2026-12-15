@@ -1345,6 +1345,40 @@
     </div>
   </div>
 
+  <!-- Modal para ajustar cantidad disponible sin marcar consumo -->
+  <div id="modal-ajustar-stock" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <div>
+        <h3 class="text-lg font-bold text-slate-900">Ajustar cantidad disponible</h3>
+        <p id="modal-ajustar-info" class="text-sm text-slate-600 mt-1"></p>
+      </div>
+      <div>
+        <label for="input-cantidad-ajustar" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+          Nueva cantidad disponible
+        </label>
+        <input
+          id="input-cantidad-ajustar"
+          type="number"
+          min="0"
+          max="500"
+          value="0"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+      <p id="modal-ajustar-preview" class="text-xs rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-slate-600">
+        Si reduces unidades, se quitan las disponibles sobrantes sin registrarlas como consumidas.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-cancelar-ajustar" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirmar-ajustar" type="button" class="px-4 py-2 text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition cursor-pointer">
+          Guardar ajuste
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal de PIN para abrir Administración -->
   <div id="modal-pin-admin" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl">
@@ -1725,6 +1759,7 @@
     let retiroPendiente = null; // { prodId, codigoUnidad }
     let agotarPendiente = null; // { prodId, codigoUnidad }
     let reponerProdId = null;
+    let ajustarProdId = null;
     let eliminarProdId = null;
     let etiquetasActuales = []; // [{ producto, codigoUnidad }]
     let html5QrScanner = null;
@@ -1845,6 +1880,12 @@
     const inputCantidadReponer = document.getElementById('input-cantidad-reponer');
     const btnCancelarReponer = document.getElementById('btn-cancelar-reponer');
     const btnConfirmarReponer = document.getElementById('btn-confirmar-reponer');
+    const modalAjustarStock = document.getElementById('modal-ajustar-stock');
+    const modalAjustarInfo = document.getElementById('modal-ajustar-info');
+    const inputCantidadAjustar = document.getElementById('input-cantidad-ajustar');
+    const modalAjustarPreview = document.getElementById('modal-ajustar-preview');
+    const btnCancelarAjustar = document.getElementById('btn-cancelar-ajustar');
+    const btnConfirmarAjustar = document.getElementById('btn-confirmar-ajustar');
 
     const modalRetiro = document.getElementById('modal-retiro');
     const modalInsumoInfo = document.getElementById('modal-insumo-info');
@@ -2314,6 +2355,7 @@
           <div class="p-actions">
             ${btnRetirarHtml}
             <button data-accion="reponer" data-prod-id="${prod.id}" class="btn-sec cursor-pointer">Reponer</button>
+            ${modoApp !== 'operario' ? `<button data-accion="ajustar" data-prod-id="${prod.id}" class="btn-sec cursor-pointer" title="Corregir cantidad disponible sin marcar consumo">Ajustar</button>` : ''}
             <button data-accion="etiqueta" data-prod-id="${prod.id}" class="btn-sec cursor-pointer">Etiquetas (${disponibles.length})</button>
             <button data-accion="eliminar" data-prod-id="${prod.id}" class="btn-sec danger cursor-pointer" title="Eliminar producto">Eliminar</button>
           </div>
@@ -2966,6 +3008,17 @@
         inputCantidadReponer.value = '5';
         modalReponer.classList.remove('hidden');
         modalReponer.classList.add('flex');
+      } else if (accion === 'ajustar') {
+        ajustarProdId = prod.id;
+        const dispActual = prod.unidades.filter(u => u.estado === 'DISPONIBLE').length;
+        const enUsoActual = prod.unidades.filter(u => u.estado === 'EN USO').length;
+        modalAjustarInfo.textContent = `${prod.codigo} — ${prod.nombre} (Disponibles: ${dispActual} · En uso: ${enUsoActual})`;
+        inputCantidadAjustar.value = String(dispActual);
+        actualizarPreviewAjuste(dispActual, dispActual);
+        modalAjustarStock.classList.remove('hidden');
+        modalAjustarStock.classList.add('flex');
+        inputCantidadAjustar.focus();
+        inputCantidadAjustar.select();
       } else if (accion === 'eliminar') {
         eliminarProdId = prod.id;
         const disp = prod.unidades.filter(u => u.estado === 'DISPONIBLE').length;
@@ -3005,6 +3058,84 @@
       }
       cerrarModalEliminarProd();
     });
+
+    // Eventos del modal de ajuste directo de stock disponible (sin registrar consumo)
+    function actualizarPreviewAjuste(dispActual, nuevaCant) {
+      if (!modalAjustarPreview) return;
+      const diff = nuevaCant - dispActual;
+      if (diff === 0) {
+        modalAjustarPreview.textContent = 'La cantidad disponible se mantendrá igual.';
+      } else if (diff < 0) {
+        const quitar = Math.abs(diff);
+        modalAjustarPreview.textContent = `Se quitarán ${quitar} ${quitar === 1 ? 'unidad disponible' : 'unidades disponibles'} por corrección (no se marcarán como consumidas).`;
+      } else {
+        modalAjustarPreview.textContent = `Se agregarán +${diff} ${diff === 1 ? 'unidad disponible' : 'unidades disponibles'} con código correlativo.`;
+      }
+    }
+
+    function cerrarModalAjustar() {
+      modalAjustarStock.classList.add('hidden');
+      modalAjustarStock.classList.remove('flex');
+      ajustarProdId = null;
+    }
+
+    if (inputCantidadAjustar) {
+      inputCantidadAjustar.addEventListener('input', () => {
+        const prod = productos.find(p => p.id === ajustarProdId);
+        if (!prod) return;
+        const dispActual = prod.unidades.filter(u => u.estado === 'DISPONIBLE').length;
+        const nueva = Math.max(0, Math.min(500, parseInt(inputCantidadAjustar.value, 10) || 0));
+        actualizarPreviewAjuste(dispActual, nueva);
+      });
+    }
+
+    if (btnCancelarAjustar) btnCancelarAjustar.addEventListener('click', cerrarModalAjustar);
+
+    if (btnConfirmarAjustar) {
+      btnConfirmarAjustar.addEventListener('click', () => {
+        const prod = productos.find(p => p.id === ajustarProdId);
+        if (!prod) { cerrarModalAjustar(); return; }
+        const dispActual = prod.unidades.filter(u => u.estado === 'DISPONIBLE').length;
+        const nueva = Math.max(0, Math.min(500, parseInt(inputCantidadAjustar.value, 10) || 0));
+        if (nueva === dispActual) { cerrarModalAjustar(); return; }
+
+        if (nueva < dispActual) {
+          let porQuitar = dispActual - nueva;
+          for (let i = prod.unidades.length - 1; i >= 0 && porQuitar > 0; i--) {
+            if (prod.unidades[i].estado === 'DISPONIBLE') {
+              prod.unidades.splice(i, 1);
+              porQuitar--;
+            }
+          }
+          guardarEstado();
+          render();
+          cerrarModalAjustar();
+          mostrarAvisoEscaner(`Ajuste aplicado en ${prod.codigo}: disponibles actualizados a ${nueva} (sin registrar consumo).`, false);
+        } else {
+          const porAgregar = nueva - dispActual;
+          let maxNum = prod.unidades.length;
+          prod.unidades.forEach(u => {
+            const partes = u.codigoUnidad.split('-');
+            const num = parseInt(partes[partes.length - 1], 10);
+            if (!isNaN(num) && num > maxNum) maxNum = num;
+          });
+          for (let i = 1; i <= porAgregar; i++) {
+            prod.unidades.push({
+              codigoUnidad: `${prod.codigo}-${String(maxNum + i).padStart(2, '0')}`,
+              estado: 'DISPONIBLE',
+              operario: null,
+              horaRetiro: null,
+              retiradoAt: null,
+              agotadoAt: null
+            });
+          }
+          guardarEstado();
+          render();
+          cerrarModalAjustar();
+          mostrarAvisoEscaner(`Ajuste aplicado en ${prod.codigo}: +${porAgregar} disponibles (total ${nueva}).`, false);
+        }
+      });
+    }
 
     // Eventos del modal de reposición
     function cerrarModalReponer() {
