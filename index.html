@@ -815,7 +815,12 @@
 
       <div class="v-panel v-filters">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <input id="input-buscar-ot" type="search" placeholder="Buscar por OT-001, cliente o descripción..." class="v-input sm:col-span-6" />
+          <input id="input-buscar-ot" type="search" placeholder="Buscar por OT-001, cliente o tipo de impresión..." class="v-input sm:col-span-5" />
+          <select id="select-filtro-periodo-ot" class="v-input sm:col-span-2">
+            <option value="MES">Este mes</option>
+            <option value="MES_ANT">Mes anterior</option>
+            <option value="TODOS">Todos</option>
+          </select>
           <select id="select-filtro-estado-ot" class="v-input sm:col-span-3">
             <option value="TODOS">Todos los estados</option>
             <option value="pendiente">Pendiente</option>
@@ -824,7 +829,7 @@
             <option value="acabado">Acabado</option>
             <option value="terminado">Terminado</option>
           </select>
-          <select id="select-filtro-servicio-ot" class="v-input sm:col-span-3">
+          <select id="select-filtro-servicio-ot" class="v-input sm:col-span-2">
             <option value="TODOS">Todos los servicios</option>
             <option value="impresion">Impresión</option>
             <option value="plastificado">Plastificado</option>
@@ -832,6 +837,11 @@
             <option value="corte">Corte</option>
           </select>
         </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+        <span id="resumen-lista-ot" class="text-xs font-bold text-slate-700">Mostrando 0 trabajos</span>
+        <button id="btn-toggle-lista-ot" type="button" class="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg cursor-pointer">Ocultar</button>
       </div>
 
       <div id="lista-ordenes" class="grid gap-3 md:grid-cols-2"></div>
@@ -912,6 +922,7 @@
               <th class="px-4 py-3">Contacto</th>
               <th class="px-4 py-3">Teléfono</th>
               <th class="px-4 py-3">Ubicación</th>
+              <th class="px-4 py-3 text-center">Trabajos</th>
               <th class="px-4 py-3 text-right">Acciones</th>
             </tr>
           </thead>
@@ -1374,6 +1385,67 @@
         </button>
         <button id="btn-confirmar-ajustar" type="button" class="px-4 py-2 text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition cursor-pointer">
           Guardar ajuste
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Récord de Trabajos por Cliente -->
+  <div id="modal-record-cliente" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl my-auto max-h-[90vh] flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Récord de trabajos</p>
+          <h3 id="record-cli-nombre" class="text-lg font-bold text-slate-900 truncate">Cliente</h3>
+          <p id="record-cli-sub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btn-cerrar-record-cli" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total OTs</p>
+          <p id="record-kpi-total" class="text-lg font-bold text-slate-900 mt-0.5">0</p>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+          <p class="text-[11px] font-semibold text-amber-700 uppercase">En proceso</p>
+          <p id="record-kpi-proceso" class="text-lg font-bold text-amber-900 mt-0.5">0</p>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+          <p class="text-[11px] font-semibold text-emerald-700 uppercase">Terminadas</p>
+          <p id="record-kpi-terminadas" class="text-lg font-bold text-emerald-900 mt-0.5">0</p>
+        </div>
+        <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
+          <p class="text-[11px] font-semibold text-blue-700 uppercase">Facturado</p>
+          <p id="record-kpi-monto" class="text-base sm:text-lg font-bold text-blue-900 mt-0.5">S/ 0.00</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="select-record-periodo" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
+            <option value="MES">Este mes</option>
+            <option value="TODOS">Todos los trabajos</option>
+          </select>
+          <select id="select-record-estado" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
+            <option value="TODOS">Todos los estados</option>
+            <option value="EN_PROCESO">En proceso</option>
+            <option value="TERMINADO">Terminadas</option>
+          </select>
+          <button id="btn-toggle-lista-record" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            Ocultar detalle
+          </button>
+        </div>
+        <button id="btn-exportar-record-cli" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+          Exportar récord (.xlsx)
+        </button>
+      </div>
+
+      <div id="lista-record-cli" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+
+      <div class="flex justify-end pt-1 border-t border-slate-100">
+        <button id="btn-listo-record-cli" type="button" class="px-4 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl cursor-pointer">
+          Cerrar
         </button>
       </div>
     </div>
@@ -3784,7 +3856,7 @@
       if (filtrados.length === 0) {
         const emptyHtml = vVacio('No hay clientes registrados que coincidan.');
         listaClientesTarjetas.innerHTML = emptyHtml;
-        tablaClientesBody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Sin clientes para mostrar.</td></tr>';
+        tablaClientesBody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Sin clientes para mostrar.</td></tr>';
         return;
       }
 
@@ -3792,6 +3864,7 @@
         const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
         const ubic = [c.province, c.address, c.gallery].filter(Boolean).join(' · ');
         const confirmando = confirmarEliminarClienteId === c.id;
+        const cantOts = ordenes.filter(o => o.clientId === c.id).length;
         return `
           <article class="v-card plain">
             <div class="v-card-top">
@@ -3802,6 +3875,7 @@
                   ${c.ruc ? `<span class="v-code-soft">RUC ${c.ruc}</span>` : ''}
                 </div>
               </div>
+              <span class="v-code">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</span>
             </div>
             <ul class="v-lines">
               <li><span class="ico">${vIco('user')}</span><span class="${c.contact ? '' : 'off'}">${c.contact ? c.contact : 'Sin contacto'}</span></li>
@@ -3810,6 +3884,7 @@
             </ul>
             ${c.notes ? `<p class="v-note">${c.notes}</p>` : ''}
             <div class="v-actions">
+              <button type="button" data-cli-record="${c.id}" class="v-act v-act-main">Ver récord</button>
               ${tel ? `<a href="https://wa.me/51${tel}?text=." target="_blank" rel="noopener" class="v-act v-act-wa">WhatsApp</a>` : ''}
               ${tel ? `<a href="tel:+51${tel}" class="v-act v-act-soft">Llamar</a>` : ''}
               <button type="button" data-cli-editar="${c.id}" class="v-act v-act-soft">Editar</button>
@@ -3826,6 +3901,7 @@
       tablaClientesBody.innerHTML = filtrados.map(c => {
         const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
         const ubic = [c.province, c.address].filter(Boolean).join(', ') || '—';
+        const cantOts = ordenes.filter(o => o.clientId === c.id).length;
         return `
           <tr>
             <td class="px-4 py-3 font-semibold text-slate-900">${nombreVisibleCliente(c)}</td>
@@ -3833,6 +3909,9 @@
             <td class="px-4 py-3 text-slate-700">${c.contact || '—'}</td>
             <td class="px-4 py-3 text-slate-700">${tel ? `+51 ${tel}` : '—'}</td>
             <td class="px-4 py-3 text-slate-600">${ubic}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <button type="button" data-cli-record="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</button>
+            </td>
             <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
               ${tel ? `<a href="https://wa.me/51${tel}?text=." target="_blank" rel="noopener" class="v-act v-act-sm v-act-wa">WA</a>` : ''}
               <button type="button" data-cli-editar="${c.id}" class="v-act v-act-sm v-act-soft">Editar</button>
@@ -3845,7 +3924,150 @@
 
     inputBuscarClientes.addEventListener('input', renderClientes);
 
+    let recordClienteId = null;
+    const modalRecordCliente = document.getElementById('modal-record-cliente');
+    const selectRecordPeriodo = document.getElementById('select-record-periodo');
+    const selectRecordEstado = document.getElementById('select-record-estado');
+    const btnToggleListaRecord = document.getElementById('btn-toggle-lista-record');
+    const listaRecordCliEl = document.getElementById('lista-record-cli');
+
+    function renderModalRecordCliente() {
+      if (!recordClienteId || !modalRecordCliente) return;
+      const cli = clientes.find(c => c.id === recordClienteId);
+      const otsTodasCli = ordenes
+        .filter(o => o.clientId === recordClienteId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      poblarSelectMesesOT(selectRecordPeriodo, otsTodasCli, 'Todos los trabajos');
+      const filtroPer = selectRecordPeriodo ? selectRecordPeriodo.value : mesKeyDeFecha(Date.now());
+      const otsCli = (filtroPer && filtroPer !== 'TODOS')
+        ? otsTodasCli.filter(o => mesKeyDeFecha(o.createdAt || o.updatedAt || Date.now()) === filtroPer)
+        : otsTodasCli;
+
+      document.getElementById('record-cli-nombre').textContent = nombreVisibleCliente(cli);
+      const subPartes = [];
+      if (cli && cli.ruc) subPartes.push('RUC ' + cli.ruc);
+      if (cli && cli.contact) subPartes.push(cli.contact);
+      if (cli && cli.phone) subPartes.push('+51 ' + normalizarTelefonoPeru(cli.phone));
+      document.getElementById('record-cli-sub').textContent = subPartes.join(' · ') || 'Historial de órdenes vinculadas';
+
+      const enProceso = otsCli.filter(o => o.status !== 'terminado').length;
+      const terminadas = otsCli.filter(o => o.status === 'terminado').length;
+      const facturado = otsCli.reduce((s, o) => s + Number(o.cost || 0), 0);
+
+      document.getElementById('record-kpi-total').textContent = otsCli.length;
+      document.getElementById('record-kpi-proceso').textContent = enProceso;
+      document.getElementById('record-kpi-terminadas').textContent = terminadas;
+      document.getElementById('record-kpi-monto').textContent = formatearSoles(facturado);
+
+      const filtroEst = selectRecordEstado ? selectRecordEstado.value : 'TODOS';
+      const filtradas = otsCli.filter(o => {
+        if (filtroEst === 'EN_PROCESO') return o.status !== 'terminado';
+        if (filtroEst === 'TERMINADO') return o.status === 'terminado';
+        return true;
+      });
+
+      if (filtradas.length === 0) {
+        listaRecordCliEl.innerHTML = vVacio('Este cliente aún no tiene órdenes en este filtro.');
+        return;
+      }
+
+      listaRecordCliEl.innerHTML = filtradas.map(ot => {
+        const reg = ot.createdAt ? new Date(ot.createdAt).toLocaleDateString('es-PE') : '—';
+        const ent = ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '—';
+        const total = Number(ot.cost || 0);
+        const abonado = totalPagadoOt(ot.id);
+        const saldo = saldoPendienteOt(ot);
+        const saldado = ot.paid || (total > 0 && saldo <= 0);
+        const estadoPago = total <= 0 ? 'Sin monto' : (saldado ? 'Pagado ✓' : (abonado > 0 ? `Adelanto: ${formatearSoles(abonado)}` : 'Pendiente'));
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="v-code">${codigoOt(ot)}</span>
+                <span class="v-pill" data-s="${ot.status || 'pendiente'}">${etiquetaEstadoOt(ot.status)}</span>
+              </div>
+              <span class="text-sm font-bold text-slate-900">${formatearSoles(total)}</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-800">${ot.description || 'Sin detalle'}</p>
+            <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-600">
+              ${ot.size ? `<span class="v-chip">Tam: ${ot.size}</span>` : ''}
+              ${ot.quantity ? `<span class="v-chip">Cant: ${ot.quantity}</span>` : ''}
+              <span class="v-chip">${etiquetaServicioOt(ot)}</span>
+              <span class="v-chip">Registro: ${reg}</span>
+              <span class="v-chip">Entrega: ${ent}</span>
+              <span class="v-chip ${saldado ? '' : 'warn'}">${estadoPago}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function abrirModalRecordCliente(cliId) {
+      recordClienteId = cliId;
+      if (selectRecordPeriodo) { selectRecordPeriodo.value = ''; }
+      if (selectRecordEstado) selectRecordEstado.value = 'TODOS';
+      if (listaRecordCliEl) listaRecordCliEl.classList.remove('hidden');
+      if (btnToggleListaRecord) btnToggleListaRecord.textContent = 'Ocultar detalle';
+      renderModalRecordCliente();
+      modalRecordCliente.classList.remove('hidden');
+      modalRecordCliente.classList.add('flex');
+    }
+
+    function cerrarModalRecordCliente() {
+      modalRecordCliente.classList.add('hidden');
+      modalRecordCliente.classList.remove('flex');
+      recordClienteId = null;
+    }
+
+    document.getElementById('btn-cerrar-record-cli').addEventListener('click', cerrarModalRecordCliente);
+    document.getElementById('btn-listo-record-cli').addEventListener('click', cerrarModalRecordCliente);
+    if (selectRecordPeriodo) selectRecordPeriodo.addEventListener('change', renderModalRecordCliente);
+    if (selectRecordEstado) selectRecordEstado.addEventListener('change', renderModalRecordCliente);
+    if (btnToggleListaRecord && listaRecordCliEl) {
+      btnToggleListaRecord.addEventListener('click', () => {
+        const oculto = listaRecordCliEl.classList.toggle('hidden');
+        btnToggleListaRecord.textContent = oculto ? 'Mostrar detalle' : 'Ocultar detalle';
+      });
+    }
+
+    document.getElementById('btn-exportar-record-cli').addEventListener('click', () => {
+      if (!recordClienteId) return;
+      const cli = clientes.find(c => c.id === recordClienteId);
+      const nombreCli = nombreVisibleCliente(cli);
+      const otsCli = ordenes
+        .filter(o => o.clientId === recordClienteId)
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (otsCli.length === 0) return;
+      const filas = [['N° OT', 'Registro', 'Entrega', 'Tamaño', 'Cantidad', 'Tipo de Impresión', 'Servicio', 'Estado', 'Total (S/)', 'Abonado (S/)', 'Saldo (S/)']];
+      otsCli.forEach(ot => {
+        const total = Number(ot.cost || 0);
+        const ab = Math.min(total, totalPagadoOt(ot.id) || (ot.paid ? total : 0));
+        const sal = saldoPendienteOt(ot);
+        filas.push([
+          codigoOt(ot),
+          ot.createdAt ? new Date(ot.createdAt).toLocaleDateString('es-PE') : '',
+          ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '',
+          ot.size || '',
+          ot.quantity || '',
+          ot.description || '',
+          etiquetaServicioOt(ot),
+          etiquetaEstadoOt(ot.status),
+          Number(total.toFixed(2)),
+          Number(ab.toFixed(2)),
+          Number(sal.toFixed(2))
+        ]);
+      });
+      const slug = nombreCli.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'cliente';
+      exportarTablaExcel(filas, `record_${slug}`, 'Record Cliente');
+    });
+
     vistaClientesEl.addEventListener('click', (e) => {
+      const btnRec = e.target.closest('button[data-cli-record]');
+      if (btnRec) {
+        abrirModalRecordCliente(btnRec.dataset.cliRecord);
+        return;
+      }
       const btnEdit = e.target.closest('button[data-cli-editar]');
       if (btnEdit) {
         const cli = clientes.find(c => c.id === btnEdit.dataset.cliEditar);
@@ -4236,12 +4458,47 @@
       renderOrdenes();
       renderProduccion();
       renderCuentas();
+      renderClientes();
     });
 
     const inputBuscarOt = document.getElementById('input-buscar-ot');
     const selectFiltroEstadoOt = document.getElementById('select-filtro-estado-ot');
     const selectFiltroServicioOt = document.getElementById('select-filtro-servicio-ot');
     const listaOrdenesEl = document.getElementById('lista-ordenes');
+
+    function mesKeyDeFecha(ms) {
+      const d = new Date(ms || Date.now());
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function etiquetaMesAnio(key) {
+      const [anio, mes] = String(key || '').split('-');
+      const mIdx = parseInt(mes, 10) - 1;
+      const nombres = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      if (!anio || isNaN(mIdx) || mIdx < 0 || mIdx > 11) return key;
+      return `${nombres[mIdx]} ${anio}`;
+    }
+
+    function poblarSelectMesesOT(selectEl, listaOrdenes, todosLabel) {
+      if (!selectEl) return;
+      const prev = selectEl.value;
+      const mesActual = mesKeyDeFecha(Date.now());
+      const keysSet = new Set([mesActual]);
+      (listaOrdenes || []).forEach(o => {
+        const k = mesKeyDeFecha(o.createdAt || o.updatedAt);
+        if (k) keysSet.add(k);
+      });
+      const keys = Array.from(keysSet).sort((a, b) => b.localeCompare(a));
+      selectEl.innerHTML = keys.map(k =>
+        `<option value="${k}">${etiquetaMesAnio(k)}${k === mesActual ? ' (actual)' : ''}</option>`
+      ).join('') + `<option value="TODOS">${todosLabel || 'Todos'}</option>`;
+      if (prev && (prev === 'TODOS' || keysSet.has(prev))) {
+        selectEl.value = prev;
+      } else {
+        selectEl.value = mesActual;
+      }
+    }
 
     function renderOrdenes() {
       if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
@@ -4257,10 +4514,16 @@
       document.getElementById('ot-kpi-cobrado').textContent = formatearSoles(cobrado);
 
       const q = normalizarTexto(inputBuscarOt.value);
+      const selPerEl = document.getElementById('select-filtro-periodo-ot');
+      poblarSelectMesesOT(selPerEl, ordenes, 'Todos los trabajos');
+      const per = selPerEl ? selPerEl.value : mesKeyDeFecha(Date.now());
       const est = selectFiltroEstadoOt.value;
       const srv = selectFiltroServicioOt.value;
 
       const filtradas = ordenes.filter(o => {
+        if (per && per !== 'TODOS') {
+          if (mesKeyDeFecha(o.createdAt || o.updatedAt || Date.now()) !== per) return false;
+        }
         if (est !== 'TODOS' && o.status !== est) return false;
         if (srv !== 'TODOS' && o.serviceType !== srv) return false;
         if (q) {
@@ -4269,6 +4532,12 @@
         }
         return true;
       });
+
+      const resumenListaOtEl = document.getElementById('resumen-lista-ot');
+      if (resumenListaOtEl) {
+        const etqPer = per === 'TODOS' ? 'en total' : etiquetaMesAnio(per);
+        resumenListaOtEl.textContent = `Mostrando ${filtradas.length} ${filtradas.length === 1 ? 'trabajo' : 'trabajos'} (${etqPer})`;
+      }
 
       if (filtradas.length === 0) {
         listaOrdenesEl.innerHTML = vVacio('No hay órdenes de trabajo registradas con esos filtros.');
@@ -4325,6 +4594,15 @@
     }
 
     inputBuscarOt.addEventListener('input', renderOrdenes);
+    const selectFiltroPeriodoOt = document.getElementById('select-filtro-periodo-ot');
+    const btnToggleListaOt = document.getElementById('btn-toggle-lista-ot');
+    if (selectFiltroPeriodoOt) selectFiltroPeriodoOt.addEventListener('change', renderOrdenes);
+    if (btnToggleListaOt) {
+      btnToggleListaOt.addEventListener('click', () => {
+        const oculto = listaOrdenesEl.classList.toggle('hidden');
+        btnToggleListaOt.textContent = oculto ? 'Mostrar' : 'Ocultar';
+      });
+    }
     selectFiltroEstadoOt.addEventListener('change', renderOrdenes);
     selectFiltroServicioOt.addEventListener('change', renderOrdenes);
 
