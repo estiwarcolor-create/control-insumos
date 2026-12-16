@@ -1436,6 +1436,7 @@
           </select>
           <select id="select-record-estado" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
             <option value="TODOS">Todos los estados</option>
+            <option value="SIN_MONTO">Sin monto</option>
             <option value="EN_PROCESO">En proceso</option>
             <option value="TERMINADO">Terminadas</option>
           </select>
@@ -1455,6 +1456,31 @@
           Cerrar
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal sutil para asignar o corregir monto desde Récord -->
+  <div id="modal-editar-monto-record" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-[60]">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-3">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Asignar / corregir monto</p>
+        <h3 id="rec-monto-modal-titulo" class="text-base font-bold text-slate-900 mt-0.5">OT</h3>
+        <p id="rec-monto-modal-sub" class="text-xs text-slate-500 mt-0.5 truncate"></p>
+      </div>
+      <form id="form-editar-monto-record" class="space-y-3">
+        <div>
+          <label for="input-rec-monto-modal" class="block text-xs font-semibold text-slate-600 mb-1">Monto total (S/)</label>
+          <input id="input-rec-monto-modal" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="btn-cancelar-rec-monto" type="button" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl cursor-pointer">
+            Guardar
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -4011,6 +4037,7 @@
 
       const filtroEst = selectRecordEstado ? selectRecordEstado.value : 'TODOS';
       const filtradas = otsCli.filter(o => {
+        if (filtroEst === 'SIN_MONTO') return Number(o.cost || 0) <= 0;
         if (filtroEst === 'EN_PROCESO') return o.status !== 'terminado';
         if (filtroEst === 'TERMINADO') return o.status === 'terminado';
         return true;
@@ -4036,7 +4063,7 @@
                 <span class="v-code">${codigoOt(ot)}</span>
                 <span class="v-pill" data-s="${ot.status || 'pendiente'}">${etiquetaEstadoOt(ot.status)}</span>
               </div>
-              <span class="text-sm font-bold text-slate-900">${formatearSoles(total)}</span>
+              <button type="button" data-rec-monto-modal="${ot.id}" class="text-sm font-bold text-slate-900 hover:text-blue-700 underline decoration-dotted underline-offset-4 cursor-pointer" title="Toca para asignar o corregir el monto">${formatearSoles(total)}</button>
             </div>
             <p class="text-xs font-semibold text-slate-800">${ot.description || 'Sin detalle'}</p>
             <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-600">
@@ -4045,7 +4072,10 @@
               <span class="v-chip">${etiquetaServicioOt(ot)}</span>
               <span class="v-chip">Registro: ${reg}</span>
               <span class="v-chip">Entrega: ${ent}</span>
-              <span class="v-chip ${saldado ? '' : 'warn'}">${estadoPago}</span>
+              ${total <= 0
+                ? `<button type="button" data-rec-monto-modal="${ot.id}" class="v-chip warn hover:brightness-95 cursor-pointer" title="Toca para asignar monto">Sin monto</button>`
+                : `<span class="v-chip ${saldado ? '' : 'warn'}">${estadoPago}</span>`
+              }
             </div>
           </div>
         `;
@@ -4072,6 +4102,66 @@
     document.getElementById('btn-cerrar-record-cli').addEventListener('click', cerrarModalRecordCliente);
     document.getElementById('btn-listo-record-cli').addEventListener('click', cerrarModalRecordCliente);
     if (selectRecordPeriodo) selectRecordPeriodo.addEventListener('change', renderModalRecordCliente);
+    let recordEditMontoOtId = null;
+    const modalEditarMontoRecord = document.getElementById('modal-editar-monto-record');
+    const formEditarMontoRecord = document.getElementById('form-editar-monto-record');
+    const inputRecMontoModal = document.getElementById('input-rec-monto-modal');
+    const btnCancelarRecMonto = document.getElementById('btn-cancelar-rec-monto');
+
+    function abrirModalMontoRecord(otId) {
+      const ot = ordenes.find(o => o.id === otId);
+      if (!ot || !modalEditarMontoRecord) return;
+      recordEditMontoOtId = otId;
+      document.getElementById('rec-monto-modal-titulo').textContent = `${codigoOt(ot)} · ${nombreClientePorId(ot.clientId)}`;
+      document.getElementById('rec-monto-modal-sub').textContent = [ot.description, ot.size, ot.quantity ? `Cant: ${ot.quantity}` : ''].filter(Boolean).join(' · ');
+      const actual = Number(ot.cost || 0);
+      inputRecMontoModal.value = actual > 0 ? actual.toFixed(2) : '';
+      modalEditarMontoRecord.classList.remove('hidden');
+      modalEditarMontoRecord.classList.add('flex');
+      inputRecMontoModal.focus();
+      inputRecMontoModal.select();
+    }
+
+    function cerrarModalMontoRecord() {
+      if (!modalEditarMontoRecord) return;
+      modalEditarMontoRecord.classList.add('hidden');
+      modalEditarMontoRecord.classList.remove('flex');
+      recordEditMontoOtId = null;
+    }
+
+    if (btnCancelarRecMonto) btnCancelarRecMonto.addEventListener('click', cerrarModalMontoRecord);
+
+    if (formEditarMontoRecord) {
+      formEditarMontoRecord.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!recordEditMontoOtId) return;
+        const val = parseFloat(inputRecMontoModal.value);
+        if (!Number.isFinite(val) || val < 0) return;
+        const ot = ordenes.find(o => o.id === recordEditMontoOtId);
+        if (!ot) { cerrarModalMontoRecord(); return; }
+        ot.cost = Number(val.toFixed(2));
+        ot.updatedAt = Date.now();
+        if (ot.paid && saldoPendienteOt(ot) > 0) {
+          ot.paid = false;
+          ot.paidAt = null;
+        }
+        guardarEstadoModulosLocal();
+        cerrarModalMontoRecord();
+        renderModalRecordCliente();
+        renderOrdenes();
+        renderCuentas();
+      });
+    }
+
+    if (listaRecordCliEl) {
+      listaRecordCliEl.addEventListener('click', (e) => {
+        const btnModal = e.target.closest('button[data-rec-monto-modal]');
+        if (btnModal) {
+          abrirModalMontoRecord(btnModal.dataset.recMontoModal);
+        }
+      });
+    }
+
     if (selectRecordEstado) selectRecordEstado.addEventListener('change', renderModalRecordCliente);
     if (btnToggleListaRecord && listaRecordCliEl) {
       btnToggleListaRecord.addEventListener('click', () => {
