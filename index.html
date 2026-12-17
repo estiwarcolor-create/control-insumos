@@ -271,6 +271,61 @@
     #tabla-clientes-contenedor tbody tr:hover{background:#EEF6FA}
 
     @media(prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
+      /* ===== Récord de cliente (rediseño) ===== */
+    .rc-modal{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px -12px rgba(15,27,45,.35)}
+    .rc-head{display:flex;align-items:center;gap:14px}
+    .rc-avatar{flex:none;width:48px;height:48px;border-radius:14px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;letter-spacing:.02em;box-shadow:inset 0 -3px 0 var(--cyan)}
+    .rc-eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan-d)}
+    .rc-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1.05;color:var(--ink)}
+    .rc-sub{font-size:13px;color:var(--muted);margin-top:2px}
+    .rc-x{width:36px;height:36px;min-height:0;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:#F3F5F8;font-size:20px;line-height:1;cursor:pointer;flex:none}
+    .rc-x:hover{background:#E4E9F0;color:var(--ink)}
+    .rc-kpi{position:relative;border-radius:14px;background:#fff;border:1px solid var(--line);padding:12px 14px 12px;overflow:hidden}
+    .rc-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,#94A3B8)}
+    .rc-kpi p:first-child{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .rc-kpi .n{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;line-height:1.05;margin-top:2px;color:var(--ink)}
+    .rc-kpi.money .n{font-size:28px}
+    .rc-bar{height:8px;border-radius:99px;background:#E1E6ED;overflow:hidden}
+    .rc-bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1E9E6A,#34C38F);transition:width .3s}
+    .rc-cobro{border-radius:14px;background:#F5F7FA;border:1px solid var(--line);padding:12px 14px}
+    .rc-cobro-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-bottom:8px}
+    .rc-cobro-top b{font-weight:700;color:var(--ink)}
+    .rc-sel{min-height:40px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font-size:14px !important;font-weight:600;background:#fff;color:var(--ink-2);cursor:pointer}
+    .rc-btn{min-height:40px;border-radius:10px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+    .rc-btn.soft{background:#EEF1F5;color:var(--ink-2)}.rc-btn.soft:hover{background:#E1E6ED}
+    .rc-btn.main{background:var(--cyan-d);color:#fff}.rc-btn.main:hover{background:#085777}
+    .rc-btn.dark{background:var(--ink);color:#fff}.rc-btn.dark:hover{background:var(--ink-2)}
+    .rc-list{display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#C4CCD8 transparent}
+    .rc-list::-webkit-scrollbar{width:8px}.rc-list::-webkit-scrollbar-thumb{background:#C4CCD8;border-radius:8px}
+    .rc-card{--sc:#94A3B8;position:relative;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 20px;overflow:hidden;transition:box-shadow .15s,border-color .15s}
+    .rc-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--sc)}
+    .rc-card:hover{box-shadow:0 6px 18px -8px rgba(15,27,45,.25);border-color:#BFC8D5}
+    .rc-card[data-status=pendiente]{--sc:#F2B705}
+    .rc-card[data-status=en_proceso]{--sc:#0E86B4}
+    .rc-card[data-status=impresion]{--sc:#D6246E}
+    .rc-card[data-status=acabado]{--sc:#E8761A}
+    .rc-card[data-status=terminado]{--sc:#1E9E6A}
+    .rc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .rc-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .rc-title{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);margin:10px 0 12px;overflow-wrap:anywhere}
+    .rc-amount{min-height:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:var(--ink);cursor:pointer;border-radius:8px;padding:2px 6px;margin:-2px -6px;white-space:nowrap}
+    .rc-amount:hover{background:#EEF1F5;color:var(--cyan-d)}
+    .rc-amount.empty{font-family:'Barlow',sans-serif;font-size:13px;font-weight:700;color:#6B5600;background:#FFF4CC;border:1.5px dashed #E3B400;padding:6px 12px;margin:0;border-radius:10px}
+    .rc-amount.empty:hover{background:#FFEBA3;color:#4C3D00}
+    .rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;background:#F5F7FA;border-radius:12px;padding:10px 12px}
+    @media(min-width:520px){.rc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .rc-grid dt{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+    .rc-grid dd{margin:1px 0 0;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+    .rc-grid dd.late{color:#B4123F}
+    .rc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .rc-pay{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 11px;border-radius:999px;background:#EEF1F5;color:var(--ink-2)}
+    .rc-pay::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    .rc-pay.ok{background:#D5F2E6;color:#0B4A35}
+    .rc-pay.part{background:#DDF1F8;color:#0A6A8F}
+    .rc-pay.pend{background:#FFF4CC;color:#6B5600}
+    .rc-pay.none{background:#EEF1F5;color:var(--muted)}
+    .rc-saldo{font-size:13px;color:var(--muted)}.rc-saldo b{color:var(--ink);font-weight:700}
+    .rc-note{margin-top:10px;font-size:13px;line-height:1.4;color:var(--ink-2);background:#FFFBEA;border-left:3px solid var(--yellow);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
   </style>
 </head>
 <body>
@@ -1402,63 +1457,74 @@
   </div>
 
   <!-- Modal: Récord de Trabajos por Cliente -->
-  <div id="modal-record-cliente" class="fixed inset-0 bg-slate-900/50 hidden items-start sm:items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-xl my-2 sm:my-auto sm:max-h-[90vh] flex flex-col gap-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Récord de trabajos</p>
-          <h3 id="record-cli-nombre" class="text-lg font-bold text-slate-900 truncate">Cliente</h3>
-          <p id="record-cli-sub" class="text-xs text-slate-500 mt-0.5"></p>
+  <div id="modal-record-cliente" class="fixed inset-0 bg-slate-900/55 hidden items-start sm:items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto" style="backdrop-filter:blur(2px)">
+    <div class="rc-modal max-w-3xl w-full my-2 sm:my-auto sm:max-h-[92vh] flex flex-col">
+      <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="p-4 sm:p-6 flex flex-col gap-4 min-h-0 flex-1">
+        <div class="flex items-start justify-between gap-3">
+          <div class="rc-head min-w-0">
+            <div id="record-cli-avatar" class="rc-avatar" aria-hidden="true">C</div>
+            <div class="min-w-0">
+              <p class="rc-eyebrow">Récord de trabajos</p>
+              <h3 id="record-cli-nombre" class="rc-name truncate">Cliente</h3>
+              <p id="record-cli-sub" class="rc-sub"></p>
+            </div>
+          </div>
+          <button id="btn-cerrar-record-cli" type="button" class="rc-x" aria-label="Cerrar">&times;</button>
         </div>
-        <button id="btn-cerrar-record-cli" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none px-1 cursor-pointer">&times;</button>
-      </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total OTs</p>
-          <p id="record-kpi-total" class="text-lg font-bold text-slate-900 mt-0.5">0</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rc-kpi" style="--k:#64748B">
+            <p>Total OTs</p>
+            <p id="record-kpi-total" class="n">0</p>
+          </div>
+          <div class="rc-kpi" style="--k:#F2B705">
+            <p>En proceso</p>
+            <p id="record-kpi-proceso" class="n">0</p>
+          </div>
+          <div class="rc-kpi" style="--k:#1E9E6A">
+            <p>Terminadas</p>
+            <p id="record-kpi-terminadas" class="n">0</p>
+          </div>
+          <div class="rc-kpi money" style="--k:#0E86B4">
+            <p>Facturado</p>
+            <p id="record-kpi-monto" class="n">S/ 0.00</p>
+          </div>
         </div>
-        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
-          <p class="text-[11px] font-semibold text-amber-700 uppercase">En proceso</p>
-          <p id="record-kpi-proceso" class="text-lg font-bold text-amber-900 mt-0.5">0</p>
-        </div>
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-          <p class="text-[11px] font-semibold text-emerald-700 uppercase">Terminadas</p>
-          <p id="record-kpi-terminadas" class="text-lg font-bold text-emerald-900 mt-0.5">0</p>
-        </div>
-        <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
-          <p class="text-[11px] font-semibold text-blue-700 uppercase">Facturado</p>
-          <p id="record-kpi-monto" class="text-base sm:text-lg font-bold text-blue-900 mt-0.5">S/ 0.00</p>
-        </div>
-      </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="select-record-periodo" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
-            <option value="MES">Este mes</option>
-            <option value="TODOS">Todos los trabajos</option>
-          </select>
-          <select id="select-record-estado" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
-            <option value="TODOS">Todos los estados</option>
-            <option value="SIN_MONTO">Sin monto</option>
-            <option value="EN_PROCESO">En proceso</option>
-            <option value="TERMINADO">Terminadas</option>
-          </select>
-          <button id="btn-toggle-lista-record" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
-            Ocultar detalle
+        <div id="record-cobro" class="rc-cobro hidden">
+          <div class="rc-cobro-top">
+            <span>Cobrado <b id="record-cobrado">S/ 0.00</b></span>
+            <span>Por cobrar <b id="record-porcobrar">S/ 0.00</b></span>
+          </div>
+          <div class="rc-bar"><i id="record-cobro-bar" style="width:0%"></i></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="select-record-periodo" class="rc-sel">
+              <option value="MES">Este mes</option>
+              <option value="TODOS">Todos los trabajos</option>
+            </select>
+            <select id="select-record-estado" class="rc-sel">
+              <option value="TODOS">Todos los estados</option>
+              <option value="SIN_MONTO">Sin monto</option>
+              <option value="EN_PROCESO">En proceso</option>
+              <option value="TERMINADO">Terminadas</option>
+            </select>
+            <button id="btn-toggle-lista-record" type="button" class="rc-btn soft">Ocultar detalle</button>
+          </div>
+          <button id="btn-exportar-record-cli" type="button" class="rc-btn main">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Exportar (.xlsx)
           </button>
         </div>
-        <button id="btn-exportar-record-cli" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
-          Exportar récord (.xlsx)
-        </button>
-      </div>
 
-      <div id="lista-record-cli" class="sm:flex-1 sm:overflow-y-auto space-y-2.5 sm:pr-1"></div>
+        <div id="lista-record-cli" class="rc-list sm:flex-1 sm:overflow-y-auto sm:pr-1 min-h-0"></div>
 
-      <div class="flex justify-end pt-1 border-t border-slate-100">
-        <button id="btn-listo-record-cli" type="button" class="px-4 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl cursor-pointer">
-          Cerrar
-        </button>
+        <div class="flex justify-end pt-3 border-t border-slate-100">
+          <button id="btn-listo-record-cli" type="button" class="rc-btn dark px-5">Cerrar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -4068,6 +4134,25 @@
       document.getElementById('record-kpi-terminadas').textContent = terminadas;
       document.getElementById('record-kpi-monto').textContent = formatearSoles(facturado);
 
+      const avatarEl = document.getElementById('record-cli-avatar');
+      if (avatarEl) {
+        const palabras = String(nombreVisibleCliente(cli) || 'C').trim().split(/\s+/).filter(Boolean);
+        avatarEl.textContent = ((palabras[0] || 'C')[0] + (palabras.length > 1 ? palabras[1][0] : '')).toUpperCase();
+      }
+      const cobroBox = document.getElementById('record-cobro');
+      if (cobroBox) {
+        const cobrado = otsCli.reduce((sum, o) => {
+          const t = Number(o.cost || 0);
+          if (t <= 0) return sum;
+          return sum + (o.paid ? t : Math.min(t, totalPagadoOt(o.id)));
+        }, 0);
+        const porCobrar = Math.max(0, facturado - cobrado);
+        cobroBox.classList.toggle('hidden', facturado <= 0);
+        document.getElementById('record-cobrado').textContent = formatearSoles(cobrado);
+        document.getElementById('record-porcobrar').textContent = formatearSoles(porCobrar);
+        document.getElementById('record-cobro-bar').style.width = (facturado > 0 ? Math.round(cobrado / facturado * 100) : 0) + '%';
+      }
+
       const filtroEst = selectRecordEstado ? selectRecordEstado.value : 'TODOS';
       const filtradas = otsCli.filter(o => {
         if (filtroEst === 'SIN_MONTO') return Number(o.cost || 0) <= 0;
@@ -4088,30 +4173,36 @@
         const abonado = totalPagadoOt(ot.id);
         const saldo = saldoPendienteOt(ot);
         const saldado = ot.paid || (total > 0 && saldo <= 0);
-        const estadoPago = total <= 0 ? 'Sin monto' : (saldado ? 'Pagado ✓' : (abonado > 0 ? `Adelanto: ${formatearSoles(abonado)}` : 'Pendiente'));
+        const vencida = vEntregaVencida(ot);
+        let pagoHtml = '';
+        if (total <= 0) pagoHtml = '';
+        else if (saldado) pagoHtml = '<span class="rc-pay ok">Pagado</span>';
+        else if (abonado > 0) pagoHtml = `<span class="rc-pay part">Adelanto ${formatearSoles(abonado)}</span><span class="rc-saldo">Saldo <b>${formatearSoles(saldo)}</b></span>`;
+        else pagoHtml = '<span class="rc-pay pend">Pendiente de pago</span>';
+        const celdas = [];
+        if (ot.size) celdas.push(['Tamaño', ot.size]);
+        if (ot.quantity) celdas.push(['Cantidad', ot.quantity]);
+        celdas.push(['Servicio', etiquetaServicioOt(ot)]);
+        celdas.push(['Registro', reg]);
+        celdas.push(['Entrega', ent + (vencida ? ' · vencida' : ''), vencida]);
         return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
+          <article class="rc-card" data-status="${ot.status || 'pendiente'}">
+            <div class="rc-top">
+              <div class="rc-tags">
                 <span class="v-code">${codigoOt(ot)}</span>
                 <span class="v-pill" data-s="${ot.status || 'pendiente'}">${etiquetaEstadoOt(ot.status)}</span>
               </div>
-              <button type="button" data-rec-monto-modal="${ot.id}" class="text-sm font-bold text-slate-900 hover:text-blue-700 underline decoration-dotted underline-offset-4 cursor-pointer" title="Toca para asignar o corregir el monto">${formatearSoles(total)}</button>
-            </div>
-            <p class="text-xs font-semibold text-slate-800">${ot.description || 'Sin detalle'}</p>
-            <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-600">
-              ${ot.size ? `<span class="v-chip">Tam: ${ot.size}</span>` : ''}
-              ${ot.quantity ? `<span class="v-chip">Cant: ${ot.quantity}</span>` : ''}
-              <span class="v-chip">${etiquetaServicioOt(ot)}</span>
-              <span class="v-chip">Registro: ${reg}</span>
-              <span class="v-chip">Entrega: ${ent}</span>
               ${total <= 0
-                ? `<button type="button" data-rec-monto-modal="${ot.id}" class="v-chip warn hover:brightness-95 cursor-pointer" title="Toca para asignar monto">Sin monto</button>`
-                : `<span class="v-chip ${saldado ? '' : 'warn'}">${estadoPago}</span>`
-              }
+                ? `<button type="button" data-rec-monto-modal="${ot.id}" class="rc-amount empty" title="Toca para asignar monto">+ Asignar monto</button>`
+                : `<button type="button" data-rec-monto-modal="${ot.id}" class="rc-amount" title="Toca para corregir el monto">${formatearSoles(total)}</button>`}
             </div>
-            ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
-          </div>
+            <h4 class="rc-title">${ot.description || 'Sin detalle'}</h4>
+            <dl class="rc-grid">
+              ${celdas.map(c => `<div><dt>${c[0]}</dt><dd${c[2] ? ' class="late"' : ''}>${c[1]}</dd></div>`).join('')}
+            </dl>
+            ${pagoHtml ? `<div class="rc-foot">${pagoHtml}</div>` : ''}
+            ${ot.notes ? `<p class="rc-note">${ot.notes}</p>` : ''}
+          </article>
         `;
       }).join('');
     }
