@@ -4110,6 +4110,7 @@
                 : `<span class="v-chip ${saldado ? '' : 'warn'}">${estadoPago}</span>`
               }
             </div>
+            ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -5906,7 +5907,8 @@
       pendientes.forEach((ot, idx) => {
         doc.setFontSize(7.5);
         doc.setFont(undefined, 'normal');
-        const descFull = `${codigoOt(ot)} · ${etiquetaServicioOt(ot)} - ${ot.description}`;
+        const notaPdf = (ot.notes || '').trim();
+        const descFull = `${codigoOt(ot)} · ${etiquetaServicioOt(ot)} - ${ot.description}${notaPdf ? ` - ${notaPdf}` : ''}`;
         const descLines = doc.splitTextToSize(descFull, 49);
         const rowH = Math.max(7.5, descLines.length * 3.5 + 3.8);
         if (y + rowH > 252) {
