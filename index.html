@@ -4718,7 +4718,7 @@
         if (est !== 'TODOS' && o.status !== est) return false;
         if (srv !== 'TODOS' && o.serviceType !== srv) return false;
         if (q) {
-          const txt = [codigoOt(o), o.description, nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          const txt = [codigoOt(o), o.description, o.notes || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
           if (!txt.includes(q)) return false;
         }
         return true;
@@ -4768,6 +4768,7 @@
               <span class="v-chip${vEntregaVencida(ot) ? ' late' : ''}">${vIco('cal')}Entrega: ${entrega}${vEntregaVencida(ot) ? ' · vencida' : ''}</span>
               ${tieneAdelanto ? `<span class="v-chip warn">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(saldo)}</span>` : ''}
             </div>
+            ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
             <div class="v-actions">
               <button type="button" data-ot-pagar="${ot.id}" class="v-act ${saldado ? 'v-act-done' : 'v-act-main'}">
                 ${saldado ? 'Cobrado ✓' : (tieneAdelanto ? 'Cobrar saldo' : 'Cobrar')}
@@ -5075,7 +5076,7 @@
         if (fechaFilt === 'week' && o.createdAt < inicioSemana) return false;
         if (fechaFilt === 'month' && o.createdAt < inicioMes) return false;
         if (q) {
-          const txt = [codigoOt(o), o.description, nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          const txt = [codigoOt(o), o.description, o.notes || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
           if (!txt.includes(q)) return false;
         }
         return true;
