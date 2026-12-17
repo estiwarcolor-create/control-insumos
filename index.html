@@ -914,6 +914,10 @@
 
       <div class="v-panel flex flex-col sm:flex-row sm:items-center gap-2.5">
         <input id="input-buscar-clientes" type="search" placeholder="Buscar por nombre comercial, RUC, contacto, teléfono o provincia..." class="v-input flex-1" />
+        <select id="filtro-clientes-monto" class="v-input sm:w-auto text-xs sm:text-sm font-semibold">
+          <option value="TODOS">Todos los clientes</option>
+          <option value="SIN_MONTO">Con OTs sin monto</option>
+        </select>
         <span id="contador-clientes" class="v-count">0 clientes</span>
       </div>
 
@@ -3719,6 +3723,7 @@
     let confirmarEliminarClienteId = null;
 
     const inputBuscarClientes = document.getElementById('input-buscar-clientes');
+    const filtroClientesMonto = document.getElementById('filtro-clientes-monto');
     const contadorClientesEl = document.getElementById('contador-clientes');
     const listaClientesTarjetas = document.getElementById('lista-clientes-tarjetas');
     const tablaClientesContenedor = document.getElementById('tabla-clientes-contenedor');
@@ -3914,8 +3919,25 @@
     function renderClientes() {
       const badgeCli = document.getElementById('badge-count-cli');
       if (badgeCli) badgeCli.textContent = clientes.length;
+
+      const statsPorCli = {};
+      let clientesConSinMonto = 0;
+      clientes.forEach(c => {
+        const otsCli = ordenes.filter(o => o.clientId === c.id);
+        const sinMonto = otsCli.filter(o => Number(o.cost || 0) <= 0).length;
+        statsPorCli[c.id] = { total: otsCli.length, sinMonto };
+        if (sinMonto > 0) clientesConSinMonto++;
+      });
+
+      if (filtroClientesMonto) {
+        const optSin = filtroClientesMonto.querySelector('option[value="SIN_MONTO"]');
+        if (optSin) optSin.textContent = `Con OTs sin monto (${clientesConSinMonto})`;
+      }
+
+      const modoFiltroMonto = filtroClientesMonto ? filtroClientesMonto.value : 'TODOS';
       const q = normalizarTexto(inputBuscarClientes ? inputBuscarClientes.value : '');
       const filtrados = clientes.filter(c => {
+        if (modoFiltroMonto === 'SIN_MONTO' && !(statsPorCli[c.id] && statsPorCli[c.id].sinMonto > 0)) return false;
         if (!q) return true;
         const txt = [c.businessName, c.ruc, c.contact, c.phone, c.address, c.province, c.gallery].map(normalizarTexto).join('');
         return txt.includes(q);
@@ -3939,7 +3961,9 @@
         const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
         const ubic = [c.province, c.address, c.gallery].filter(Boolean).join(' · ');
         const confirmando = confirmarEliminarClienteId === c.id;
-        const cantOts = ordenes.filter(o => o.clientId === c.id).length;
+        const st = statsPorCli[c.id] || { total: 0, sinMonto: 0 };
+        const cantOts = st.total;
+        const cantSinMonto = st.sinMonto;
         return `
           <article class="v-card plain">
             <div class="v-card-top">
@@ -3950,7 +3974,10 @@
                   ${c.ruc ? `<span class="v-code-soft">RUC ${c.ruc}</span>` : ''}
                 </div>
               </div>
-              <span class="v-code">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</span>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span class="v-code">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</span>
+                ${cantSinMonto > 0 ? `<button type="button" data-cli-record-sin-monto="${c.id}" title="Ver órdenes sin monto por cobrar" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 text-[10px] font-bold leading-tight whitespace-nowrap cursor-pointer">${cantSinMonto} sin monto</button>` : ''}
+              </div>
             </div>
             <ul class="v-lines">
               <li><span class="ico">${vIco('user')}</span><span class="${c.contact ? '' : 'off'}">${c.contact ? c.contact : 'Sin contacto'}</span></li>
@@ -3976,7 +4003,9 @@
       tablaClientesBody.innerHTML = filtrados.map(c => {
         const tel = c.phone ? normalizarTelefonoPeru(c.phone) : '';
         const ubic = [c.province, c.address].filter(Boolean).join(', ') || '—';
-        const cantOts = ordenes.filter(o => o.clientId === c.id).length;
+        const st = statsPorCli[c.id] || { total: 0, sinMonto: 0 };
+        const cantOts = st.total;
+        const cantSinMonto = st.sinMonto;
         return `
           <tr>
             <td class="px-4 py-3 font-semibold text-slate-900">${nombreVisibleCliente(c)}</td>
@@ -3985,7 +4014,10 @@
             <td class="px-4 py-3 text-slate-700">${tel ? `+51 ${tel}` : '—'}</td>
             <td class="px-4 py-3 text-slate-600">${ubic}</td>
             <td class="px-4 py-3 text-center whitespace-nowrap">
-              <button type="button" data-cli-record="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</button>
+              <div class="inline-flex flex-col items-center gap-1">
+                <button type="button" data-cli-record="${c.id}" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">${cantOts} - ${cantOts === 1 ? 'OT' : 'OTs'}</button>
+                ${cantSinMonto > 0 ? `<button type="button" data-cli-record-sin-monto="${c.id}" title="Ver órdenes sin monto por cobrar" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 text-[10px] font-bold leading-tight whitespace-nowrap cursor-pointer">${cantSinMonto} sin monto</button>` : ''}
+              </div>
             </td>
             <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
               ${tel ? `<a href="https://wa.me/51${tel}?text=." target="_blank" rel="noopener" class="v-act v-act-sm v-act-wa">WA</a>` : ''}
@@ -3998,6 +4030,7 @@
     }
 
     inputBuscarClientes.addEventListener('input', renderClientes);
+    if (filtroClientesMonto) filtroClientesMonto.addEventListener('change', renderClientes);
 
     let recordClienteId = null;
     const modalRecordCliente = document.getElementById('modal-record-cliente');
@@ -4082,10 +4115,11 @@
       }).join('');
     }
 
-    function abrirModalRecordCliente(cliId) {
+    function abrirModalRecordCliente(cliId, opciones) {
       recordClienteId = cliId;
-      if (selectRecordPeriodo) { selectRecordPeriodo.value = ''; }
-      if (selectRecordEstado) selectRecordEstado.value = 'TODOS';
+      const soloSinMonto = Boolean(opciones && opciones.soloSinMonto);
+      if (selectRecordPeriodo) { selectRecordPeriodo.value = soloSinMonto ? 'TODOS' : ''; }
+      if (selectRecordEstado) selectRecordEstado.value = soloSinMonto ? 'SIN_MONTO' : 'TODOS';
       if (listaRecordCliEl) listaRecordCliEl.classList.remove('hidden');
       if (btnToggleListaRecord) btnToggleListaRecord.textContent = 'Ocultar detalle';
       renderModalRecordCliente();
@@ -4149,6 +4183,7 @@
         guardarEstadoModulosLocal();
         cerrarModalMontoRecord();
         renderModalRecordCliente();
+        renderClientes();
         renderOrdenes();
         renderCuentas();
       });
@@ -4203,6 +4238,11 @@
     });
 
     vistaClientesEl.addEventListener('click', (e) => {
+      const btnRecSin = e.target.closest('button[data-cli-record-sin-monto]');
+      if (btnRecSin) {
+        abrirModalRecordCliente(btnRecSin.dataset.cliRecordSinMonto, { soloSinMonto: true });
+        return;
+      }
       const btnRec = e.target.closest('button[data-cli-record]');
       if (btnRec) {
         abrirModalRecordCliente(btnRec.dataset.cliRecord);
