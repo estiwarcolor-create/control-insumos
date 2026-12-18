@@ -385,6 +385,54 @@
     #vista-cuentas .v-head h2::before{content:"Finanzas"}
     #vista-clientes .v-head::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A6A8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2'/%3E%3C/svg%3E")}
     #vista-clientes .v-head h2::before{content:"Comercial"}
+  
+    /* ===== Administración · rediseño ===== */
+    #seccion-admin.panel{border-radius:18px;box-shadow:0 10px 28px -20px rgba(15,27,45,.45);border-color:var(--line)}
+    .adm-head{width:100%;display:flex;align-items:center;gap:14px;padding:16px 20px;text-align:left;cursor:pointer;background:#fff;transition:background .15s}
+    .adm-head:hover{background:#F8FAFC}
+    .adm-head-ico{flex:none;width:46px;height:46px;border-radius:13px;background:var(--ink) center/24px no-repeat;box-shadow:inset 0 -3px 0 var(--cyan);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'/%3E%3C/svg%3E")}
+    .adm-head-t{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:24px;line-height:1;color:var(--ink)}
+    .adm-head-s{display:block;font-size:13.5px;color:var(--muted);margin-top:4px}
+    .adm-chev{margin-left:auto;flex:none;width:36px;height:36px;border-radius:10px;background:#EEF1F5;display:flex;align-items:center;justify-content:center;color:var(--ink-2)}
+    .adm-chev svg{width:18px;height:18px}
+    #btn-toggle-admin[aria-expanded=true] .adm-chev{background:var(--ink);color:#fff}
+    #panel-admin-general{background:#F4F6F9 !important;border-top:1px solid var(--line) !important;padding:16px !important;display:grid;gap:10px}
+    #panel-admin-general.hidden{display:none}
+    #panel-admin-general>*{margin:0 !important}
+
+    .adm-report{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#E7F6F1,#E3F3F9);border:1px solid #BFE3DA;border-radius:14px;padding:14px 16px}
+    .adm-report-ico{flex:none;width:42px;height:42px;border-radius:12px;background:#fff center/22px no-repeat;border:1px solid #BFE3DA;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B6B4A' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13l6 6M15 13l-6 6'/%3E%3C/svg%3E")}
+    .adm-report-t{font-weight:700;font-size:15px;color:#0B3F30}
+    .adm-report-s{font-size:13px;color:#2F6B58;margin-top:1px}
+    .adm-report .rc-btn{margin-left:auto}
+
+    .adm-item{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:box-shadow .15s,border-color .15s}
+    .adm-item:hover{border-color:#BFC8D5;box-shadow:0 6px 16px -12px rgba(15,27,45,.35)}
+    .adm-item:has(> div:not(.hidden)){border-color:var(--cyan);box-shadow:0 10px 24px -16px rgba(14,134,180,.55)}
+    .adm-btn{width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;text-align:left;cursor:pointer;background:transparent;transition:background .15s}
+    .adm-btn:hover{background:#F8FAFC}
+    .adm-btn::before{content:"";flex:none;width:44px;height:44px;border-radius:12px;background:var(--tb,#E3F3F9) var(--ti) center/22px no-repeat}
+    .adm-btn>div{min-width:0;flex:1}
+    body .adm-btn h2{font-size:16px;font-weight:700;line-height:1.25;color:var(--ink)}
+    body .adm-btn p{font-size:13.5px;line-height:1.35;color:var(--muted);margin-top:2px}
+    .adm-btn>span[id^=icono-toggle]{flex:none;font-size:12.5px;font-weight:700;color:var(--ink-2);background:#EEF1F5;padding:7px 14px;border-radius:999px;min-width:84px;text-align:center;transition:background .15s,color .15s}
+    .adm-btn:hover>span[id^=icono-toggle]{background:#E1E6ED}
+    .adm-item:has(> div:not(.hidden)) .adm-btn>span[id^=icono-toggle]{background:var(--ink);color:#fff}
+    .adm-item>div[id^=panel-]{border-top:1px solid var(--line) !important;background:#FCFDFE}
+    @media(max-width:639px){
+      .adm-head{padding:14px}.adm-head-t{font-size:22px}
+      .adm-btn{padding:12px;gap:12px;align-items:flex-start}.adm-btn::before{width:38px;height:38px;background-size:20px}
+      .adm-btn>span[id^=icono-toggle]{min-width:0;padding:6px 11px}
+      .adm-report .rc-btn{width:100%;justify-content:center;margin-left:0}
+    }
+    #btn-toggle-registro{--tb:#E3F3F9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A6A8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3Crect x='3' y='3' width='18' height='18' rx='4'/%3E%3C/svg%3E")}
+    #btn-toggle-auditoria{--tb:#FDE6EF;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B4123F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11l2 2 4-4'/%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E%3Cpath d='M8 17h8'/%3E%3C/svg%3E")}
+    #btn-toggle-operarios{--tb:#FFF1C9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A5A00' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2'/%3E%3C/svg%3E")}
+    #btn-toggle-estadisticas{--tb:#D8F3E8;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B6B4A' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
+    #btn-toggle-modo{--tb:#E6E8FA;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233B3F8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='10' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0110 0v4'/%3E%3C/svg%3E")}
+    #btn-toggle-empresa{--tb:#E3F3F9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A6A8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V7l7-4 7 4v14'/%3E%3Cpath d='M9 10h2M13 10h2M9 14h2M13 14h2M10 21v-3h4v3'/%3E%3C/svg%3E")}
+    #btn-toggle-tarifas{--tb:#FFF1C9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A5A00' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.3'/%3E%3C/svg%3E")}
+    #btn-toggle-seguridad{--tb:#FDE6EF;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B4123F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E")}
   </style>
 </head>
 <body>
@@ -522,35 +570,37 @@
         id="btn-toggle-admin"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-head"
       >
-        <span class="text-sm font-semibold text-slate-800">Administración</span>
-        <svg id="icono-toggle-admin" class="w-4 h-4 text-slate-500 transition-transform duration-200" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <span class="adm-head-ico" aria-hidden="true"></span>
+        <span class="min-w-0">
+          <span class="adm-head-t">Administración</span>
+          <span class="adm-head-s">Reportes, auditoría, operarios, empresa, tarifas y seguridad</span>
+        </span>
+        <span class="adm-chev"><svg id="icono-toggle-admin" class="transition-transform duration-200" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-        </svg>
+        </svg></span>
       </button>
 
-      <div id="panel-admin-general" class="hidden border-t border-slate-100 p-3 space-y-2.5 bg-slate-50/70">
-        <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex-wrap">
+      <div id="panel-admin-general" class="hidden">
+        <div class="adm-report">
+          <span class="adm-report-ico" aria-hidden="true"></span>
           <div>
-            <p class="text-xs font-semibold text-emerald-900">Reporte de inventario actual</p>
-            <p class="text-[11px] text-emerald-700">Descarga productos disponibles, categorías y códigos asignados</p>
+            <p class="adm-report-t">Reporte de inventario actual</p>
+            <p class="adm-report-s">Descarga productos disponibles, categorías y códigos asignados</p>
           </div>
-          <button
-            id="btn-exportar-inventario-csv"
-            type="button"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer"
-          >
-            Exportar inventario Excel (.xlsx)
+          <button id="btn-exportar-inventario-csv" type="button" class="rc-btn main">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            Exportar inventario (.xlsx)
           </button>
         </div>
     <!-- Paso 1 del flujo: Ingreso por producto y cantidad (desplegable para administración) -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-registro"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">+ Registrar nuevo producto (Administración)</h2>
@@ -616,12 +666,12 @@
     </section>
 
     <!-- Panel desplegable sutil para Auditoría e Historial mensual -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-auditoria"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Auditoría e Historial mensual</h2>
@@ -645,12 +695,12 @@
     </section>
 
     <!-- Panel desplegable sutil para gestionar lista de operarios -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-operarios"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Operarios de planta (<span id="count-operarios">4</span>)</h2>
@@ -686,12 +736,12 @@
     </section>
 
     <!-- Panel desplegable para Estadísticas de consumo y compras -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-estadisticas"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Estadísticas de consumo y compras</h2>
@@ -728,12 +778,12 @@
 
     <!-- Panel desplegable para Tarifas de venta por millar -->
         <!-- Panel desplegable: Modo de aplicación -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-modo"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Modo de aplicación (Administrador / Operario)</h2>
@@ -760,12 +810,12 @@
     </section>
 
     <!-- Panel desplegable: Datos de la empresa (para PDFs) -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-empresa"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Datos de la empresa (para PDFs)</h2>
@@ -841,12 +891,12 @@
       </div>
     </section>
 
-<section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+<section class="adm-item">
       <button
         id="btn-toggle-tarifas"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Tarifas de venta por millar</h2>
@@ -868,12 +918,12 @@
     </section>
 
     <!-- Panel desplegable para cambiar claves de seguridad -->
-    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section class="adm-item">
       <button
         id="btn-toggle-seguridad"
         type="button"
         aria-expanded="false"
-        class="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+        class="adm-btn"
       >
         <div>
           <h2 class="text-sm sm:text-base font-semibold text-slate-900">Seguridad y claves</h2>
