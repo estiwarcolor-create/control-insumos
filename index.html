@@ -433,6 +433,94 @@
     #btn-toggle-empresa{--tb:#E3F3F9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A6A8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V7l7-4 7 4v14'/%3E%3Cpath d='M9 10h2M13 10h2M9 14h2M13 14h2M10 21v-3h4v3'/%3E%3C/svg%3E")}
     #btn-toggle-tarifas{--tb:#FFF1C9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A5A00' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.3'/%3E%3C/svg%3E")}
     #btn-toggle-seguridad{--tb:#FDE6EF;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B4123F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E")}
+  /* ===== Layout con barra lateral (estilo ERP) ===== */
+    #app-principal{--sbw:264px}
+    @media(min-width:1024px){#app-principal{padding-left:var(--sbw)}}
+    #app-principal .wrap{max-width:92rem}
+    .sb{position:fixed;top:0;bottom:0;left:0;width:var(--sbw);z-index:45;display:flex;flex-direction:column;background:linear-gradient(180deg,#0A1322 0%,#0C1729 100%);color:#C7D2E3;border-right:1px solid rgba(255,255,255,.06);transform:translateX(-102%);transition:transform .25s ease;overflow:hidden}
+    .sb .ctrl-strip{height:5px;flex:none}
+    @media(min-width:1024px){.sb{transform:none}.sb-close{display:none !important}}
+    .sb.open{transform:none;box-shadow:0 0 0 100vmax rgba(7,12,22,0),24px 0 48px -12px rgba(0,0,0,.55)}
+    @media(max-width:1023px){.sb{width:min(86vw,300px)}}
+    .sb-overlay{position:fixed;inset:0;z-index:44;background:rgba(7,12,22,.55);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .2s}
+    .sb-overlay.show{opacity:1;pointer-events:auto}
+    body.sb-lock{overflow:hidden}
+    .sb-brand{display:flex;align-items:center;gap:12px;padding:18px 16px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+    .sb-brand .brand-mark{width:42px;height:42px;padding:8px}
+    .sb-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;line-height:1;color:#fff;letter-spacing:.01em;white-space:nowrap}
+    .sb-tag{font-size:12px;color:#8396B2;margin-top:4px}
+    .sb-close{margin-left:auto;width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .sb-nav{flex:1;overflow-y:auto;padding:10px 10px 8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+    .sb-group{margin-top:12px}
+    .sb-group:not(:has(.sb-item:not(.hidden))){display:none}
+    .sb-glabel{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6F819F;padding:6px 10px 6px}
+    .sb-item{width:100%;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;margin-top:2px;border-radius:11px;font-size:15.5px;font-weight:500;color:#C7D2E3;text-align:left;cursor:pointer;background:transparent;transition:background .15s,color .15s}
+    .sb-item.hidden{display:none}
+    .sb-item svg{flex:none;opacity:.85}
+    .sb-item:hover{background:rgba(255,255,255,.07);color:#fff}
+    .sb-item.is-active{background:linear-gradient(135deg,#0E86B4,#0A6A8F);color:#fff;font-weight:700;box-shadow:0 8px 18px -10px rgba(14,134,180,.9)}
+    .sb-item.is-active svg{opacity:1}
+    .sb-lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sb .tab-count{background:rgba(255,255,255,.1);color:#D6E0EE;min-width:22px;height:22px}
+    .sb .tab-count.warn{background:rgba(251,191,36,.2);color:#FCD34D}
+    .sb .tab-count.danger{background:rgba(244,63,94,.22);color:#FDA4AF}
+    .sb .sb-item.is-active .tab-count{background:rgba(255,255,255,.24);color:#fff}
+    .sb-foot{padding:6px 10px 14px;border-top:1px solid rgba(255,255,255,.07)}
+
+    /* Barra superior clara */
+    .topbar{background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(8px);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 8px 18px -18px rgba(15,27,45,.6);position:sticky;top:0;z-index:40}
+    .topbar .ctrl-strip{display:none}
+    .topbar>.wrap{min-height:64px}
+    .tb-menu{flex:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .tb-menu:hover{background:#F3F5F8}
+    @media(min-width:1024px){.tb-menu{display:none}}
+    .tb-crumb{display:flex;align-items:center;gap:8px}
+    .tb-eyebrow{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+    .tb-sep-ico{flex:none;color:#A3AEBF}
+    .topbar h1.tb-title{font-family:'Barlow',sans-serif;font-size:17px;font-weight:700;letter-spacing:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar .tb-btn{background:#fff;color:var(--ink-2);border:1px solid var(--line);box-shadow:none}
+    .topbar .tb-btn:hover{background:#F3F5F8;border-color:#BFC8D5}
+    .topbar .tb-btn.solid{background:var(--cyan-d);color:#fff;border-color:var(--cyan-d);box-shadow:0 8px 16px -10px rgba(10,106,143,.9)}
+    .topbar .tb-btn.solid:hover{background:#085777}
+    .topbar .tb-badge{background:#F3F5F8;color:var(--ink-2);border-color:var(--line)}
+    .topbar .tb-badge-amber{background:#FFF4CC;color:#6B5600;border-color:#F2D77A}
+    .topbar #dot-nube{box-shadow:0 0 0 3px rgba(15,27,45,.06)}
+    .sb-hide{display:none !important}
+    @media(max-width:639px){
+      .topbar>.wrap{padding-top:10px;padding-bottom:10px;flex-wrap:nowrap}
+      .topbar>.wrap>div{flex-wrap:nowrap !important}
+      .topbar>.wrap>div:first-child{flex:1;min-width:0}
+      .topbar>.wrap>div:last-child{flex:none;gap:6px}
+      .topbar .tb-lbl{display:none}
+      .topbar .tb-btn.solid{width:42px;padding:0}
+      #texto-nube{display:none}
+      #badge-nube{padding:0 11px}
+      .tb-eyebrow,.tb-sep-ico{display:none}
+      .topbar h1.tb-title{font-size:18px}
+    }
+
+    /* ===== Menú lateral · acabado estilo referencia ===== */
+    .sb{background:#12161C;border-right:1px solid rgba(255,255,255,.05)}
+    .sb-brand{gap:10px;padding:20px 14px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .sb-tag{color:#7D8796}
+    .sb-nav{padding:6px 12px 10px}
+    .sb-group{margin-top:6px}
+    .sb-glabel{font-size:11.5px;letter-spacing:.16em;color:#8A93A1;padding:14px 12px 8px}
+    .sb-item{min-height:46px;padding:0 14px;margin-top:3px;border-radius:12px;font-size:16px;font-weight:400;color:#E3E7EE;gap:14px}
+    .sb-item svg{width:19px;height:19px;stroke-width:1.7;opacity:.8}
+    .sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+    .sb-item.is-active{background:#00AEEF;color:#04131D;font-weight:600;box-shadow:none}
+    .sb-item.is-active svg{opacity:1;stroke-width:2}
+    .sb .tab-count{background:rgba(255,255,255,.1);color:#E3E7EE}
+    .sb .sb-item.is-active .tab-count{background:rgba(4,19,29,.18);color:#04131D}
+    .sb-foot{border-top:0;padding:8px 12px 16px}
+    .sb-foot .sb-glabel{display:none}
+    .sb-foot .sb-item{border:1px solid rgba(255,255,255,.14);border-radius:12px;min-height:48px;font-size:15.5px}
+    .sb-foot .sb-item:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.24)}
+    @media(max-width:1023px){.sb{width:min(80vw,310px)}.sb-item{min-height:50px;font-size:17px}}
+    .sb-brand>div.min-w-0{flex:1;min-width:0}
+    .sb-name{overflow:hidden;text-overflow:ellipsis;font-size:19px;letter-spacing:0}
+    .sb-close{flex:none}
   </style>
 </head>
 <body>
@@ -460,14 +548,49 @@
   </div>
 
   <div id="app-principal" class="hidden">
+    <aside id="sidebar" class="sb" aria-label="Menú principal">
+      <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="sb-brand">
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="min-w-0">
+          <p id="titulo-app-header" class="sb-name">Gestión de imprenta</p>
+          <p class="sb-tag">Inventario · OT · Cobranzas</p>
+        </div>
+        <button id="btn-cerrar-menu" type="button" class="sb-close" aria-label="Cerrar menú">&times;</button>
+      </div>
+      <nav class="sb-nav" aria-label="Módulos del sistema">
+        <div class="sb-group"><p class="sb-glabel">Almacén</p>
+          <button type="button" data-modulo-tab="inventario" class="sb-item is-active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M21 8l-9-5-9 5 9 5 9-5z'/><path d='M3 8v8l9 5 9-5V8'/><path d='M12 13v8'/></svg><span class="sb-lbl">Inventario</span></button>
+        </div>
+        <div class="sb-group"><p class="sb-glabel">Taller</p>
+          <button type="button" data-modulo-tab="ordenes" class="sb-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4h6v3H9zM9 12h6M9 16h4'/></svg><span class="sb-lbl">Órdenes (OT)</span><span id="badge-count-ot" class="tab-count ">0</span></button>
+          <button type="button" data-modulo-tab="produccion" class="sb-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M7 8V3h10v5'/><rect x='3' y='8' width='18' height='9' rx='2'/><path d='M7 14h10v7H7z'/></svg><span class="sb-lbl">Producción</span><span id="badge-count-prod" class="tab-count warn">0</span></button>
+        </div>
+        <div class="sb-group"><p class="sb-glabel">Clientes</p>
+          <button type="button" data-modulo-tab="clientes" class="sb-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5'/><path d='M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2'/></svg><span class="sb-lbl">Clientes</span><span id="badge-count-cli" class="tab-count ">0</span></button>
+        </div>
+        <div class="sb-group"><p class="sb-glabel">Finanzas</p>
+          <button type="button" data-modulo-tab="cuentas" class="sb-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x='3' y='6' width='18' height='13' rx='2'/><path d='M3 10h18M16 14.5h2'/></svg><span class="sb-lbl">Cuentas</span><span id="badge-count-cuentas" class="tab-count danger">0</span></button>
+        </div>
+      </nav>
+      <div class="sb-foot">
+        <p class="sb-glabel">Sistema</p>
+        <button id="sb-admin" type="button" class="sb-item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/></svg><span class="sb-lbl">Administración</span></button>
+      </div>
+    </aside>
+    <div id="sb-overlay" class="sb-overlay"></div>
+
     <header class="topbar">
       <div class="ctrl-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="wrap py-3 flex items-center justify-between gap-x-4 gap-y-3 flex-wrap">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div class="min-w-0">
-            <h1 id="titulo-app-header">Gestión de imprenta</h1>
-            <p>Inventario, órdenes, producción y cobranzas</p>
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-menu-movil" type="button" class="tb-menu" aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="tb-crumb min-w-0">
+            <span id="tb-eyebrow" class="tb-eyebrow">Almacén</span>
+            <svg class="tb-sep-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            <h1 id="tb-title" class="tb-title">Inventario</h1>
           </div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -476,8 +599,8 @@
             <span id="dot-nube" class="w-2 h-2 rounded-full bg-amber-400"></span>
             <span id="texto-nube">Conectando...</span>
           </span>
-          <button id="btn-abrir-etiquetas" type="button" class="tb-btn solid cursor-pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir etiquetas</button>
-          <button id="btn-ir-admin" type="button" class="tb-btn cursor-pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Administración</button>
+          <button id="btn-abrir-etiquetas" type="button" class="tb-btn solid cursor-pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="tb-lbl">Imprimir etiquetas</span></button>
+          <button id="btn-ir-admin" type="button" class="tb-btn cursor-pointer sb-hide"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Administración</button>
           <button id="btn-bloquear-app" type="button" class="tb-btn cursor-pointer" title="Bloquear pantalla">Salir</button>
           <div class="relative">
             <button id="btn-notificaciones" type="button" class="tb-btn icon relative cursor-pointer" title="Notificaciones: OTs vencidas e insumos por reponer" aria-expanded="false" aria-label="Notificaciones">
@@ -502,18 +625,10 @@
       </div>
     </header>
 
-    <nav class="mod-nav sticky top-0 z-30" aria-label="Módulos del sistema">
-      <div class="wrap mod-nav-in">
-        <button type="button" data-modulo-tab="inventario" class="tab-modulo is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M21 8l-9-5-9 5 9 5 9-5z'/><path d='M3 8v8l9 5 9-5V8'/><path d='M12 13v8'/></svg><span>Inventario</span></button>
-        <button type="button" data-modulo-tab="ordenes" class="tab-modulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4h6v3H9zM9 12h6M9 16h4'/></svg><span>Órdenes (OT)</span><span id="badge-count-ot" class="tab-count ">0</span></button>
-        <button type="button" data-modulo-tab="produccion" class="tab-modulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M7 8V3h10v5'/><rect x='3' y='8' width='18' height='9' rx='2'/><path d='M7 14h10v7H7z'/></svg><span>Producción</span><span id="badge-count-prod" class="tab-count warn">0</span></button>
-        <button type="button" data-modulo-tab="cuentas" class="tab-modulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x='3' y='6' width='18' height='13' rx='2'/><path d='M3 10h18M16 14.5h2'/></svg><span>Cuentas</span><span id="badge-count-cuentas" class="tab-count danger">0</span></button>
-        <button type="button" data-modulo-tab="clientes" class="tab-modulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5'/><path d='M16 4.6a3.5 3.5 0 010 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2'/></svg><span>Clientes</span><span id="badge-count-cli" class="tab-count ">0</span></button>
-      </div>
-    </nav>
+    
 
     <main id="vista-inventario" class="wrap py-5 lg:py-8 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-8 items-start">
-      <aside class="grid gap-4 lg:sticky lg:top-28">
+      <aside class="grid gap-4 lg:sticky lg:top-24">
         <section class="stats" aria-label="Resumen de unidades">
           <div class="stat s-cyan"><p id="count-disponible" class="num">0</p><p class="lbl">Disponibles</p></div>
           <div class="stat s-yellow"><p id="count-en-uso" class="num">0</p><p class="lbl">En uso</p></div>
@@ -3773,7 +3888,42 @@
         btn.classList.toggle('is-active', activo);
         btn.setAttribute('aria-current', activo ? 'page' : 'false');
       });
+      const migas = {
+        inventario: ['Almacén', 'Inventario'],
+        ordenes: ['Taller', 'Órdenes (OT)'],
+        produccion: ['Taller', 'Producción'],
+        clientes: ['Comercial', 'Clientes'],
+        cuentas: ['Finanzas', 'Cuentas']
+      };
+      const m = migas[nombre];
+      if (m) {
+        const e1 = document.getElementById('tb-eyebrow'), e2 = document.getElementById('tb-title');
+        if (e1) e1.textContent = m[0];
+        if (e2) e2.textContent = m[1];
+      }
+      window.scrollTo({ top: 0 });
     }
+
+    // Menú lateral (en celular se abre con el botón ☰ de arriba a la izquierda)
+    const sidebarEl = document.getElementById('sidebar');
+    const sbOverlayEl = document.getElementById('sb-overlay');
+    const btnMenuMovil = document.getElementById('btn-menu-movil');
+    function abrirMenuLateral(abrir) {
+      sidebarEl.classList.toggle('open', abrir);
+      sbOverlayEl.classList.toggle('show', abrir);
+      btnMenuMovil.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      document.body.classList.toggle('sb-lock', abrir && window.innerWidth < 1024);
+    }
+    btnMenuMovil.addEventListener('click', () => abrirMenuLateral(!sidebarEl.classList.contains('open')));
+    sbOverlayEl.addEventListener('click', () => abrirMenuLateral(false));
+    document.getElementById('btn-cerrar-menu').addEventListener('click', () => abrirMenuLateral(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirMenuLateral(false); });
+    window.addEventListener('resize', () => { if (window.innerWidth >= 1024) abrirMenuLateral(false); });
+    sidebarEl.querySelectorAll('button[data-modulo-tab]').forEach(btn => btn.addEventListener('click', () => abrirMenuLateral(false)));
+    document.getElementById('sb-admin').addEventListener('click', () => {
+      abrirMenuLateral(false);
+      document.getElementById('btn-ir-admin').click();
+    });
 
     document.querySelectorAll('button[data-modulo-tab]').forEach(btn => {
       btn.addEventListener('click', () => cambiarModulo(btn.dataset.moduloTab));
