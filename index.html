@@ -191,6 +191,9 @@
     .v-card[data-status=impresion]{--sc:#D6246E}
     .v-card[data-status=acabado]{--sc:#E8761A}
     .v-card[data-status=terminado],.v-card.pay{--sc:#1E9E6A}
+    .v-card[data-status=anulada]{--sc:#94A3B8;background:#F8FAFC}
+    .v-card[data-status=anulada] .v-title{color:#475569;text-decoration:line-through;text-decoration-color:#CBD5E1}
+    .v-card[data-status=anulada] .v-amount{color:#94A3B8}
     .v-card.plain{border-left:1px solid var(--line)}
     .v-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
     .v-tags{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
@@ -203,6 +206,10 @@
     .v-pill[data-s=impresion]{background:#FCE3EE;color:#9B1650}
     .v-pill[data-s=acabado]{background:#FFE7D1;color:#9A4A00}
     .v-pill[data-s=terminado]{background:#D5F2E6;color:#0B4A35}
+    .v-pill[data-s=anulada]{background:#E2E8F0;color:#475569}
+    .v-act-warn{background:#FEF3C7;color:#92400E}
+    .v-act-warn:hover{background:#FDE68A}
+    .v-note-cancel{font-size:13px;color:#475569;background:#EEF2F6;border:1px dashed #CBD5E1;border-radius:10px;padding:8px 12px}
     .v-amount{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:var(--ink);white-space:nowrap}
     .v-title{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
     .v-info{display:grid;gap:4px;font-size:14px;color:var(--ink-2);margin:0}
@@ -1107,6 +1114,7 @@
             <option value="impresion">Impresión</option>
             <option value="acabado">Acabado</option>
             <option value="terminado">Terminado</option>
+            <option value="anulada">Anulada</option>
           </select>
           <select id="select-filtro-servicio-ot" class="v-input sm:col-span-2">
             <option value="TODOS">Todos los servicios</option>
@@ -1411,6 +1419,7 @@
         <h3 id="titulo-modal-ot" class="text-lg font-bold text-slate-900">Nueva Orden de Trabajo</h3>
         <button id="btn-cerrar-modal-ot" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer">&times;</button>
       </div>
+      <div id="banner-reasignar-ot" class="hidden mb-3 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900 font-medium"></div>
       <form id="form-ot" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-6 relative" id="ot-cliente-combobox">
@@ -1545,6 +1554,32 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  
+  <!-- Modal Anular Orden de Trabajo -->
+  <div id="modal-anular-ot" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 id="titulo-modal-anular-ot" class="text-lg font-bold text-slate-900">Anular orden</h3>
+          <p id="subtitulo-modal-anular-ot" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btn-cerrar-anular-ot" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="bloqueo-anular-ot" class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 mb-3"></div>
+      <div id="cuerpo-anular-ot">
+        <p class="text-xs text-slate-600 leading-relaxed mb-3">
+          La orden saldrá de <strong>Producción</strong> y <strong>Cuentas por cobrar</strong>, su monto pasará a <strong>S/ 0.00</strong> y su número quedará libre para <strong>reasignarlo</strong> a un trabajo nuevo sin romper el correlativo.
+        </p>
+        <label for="anular-ot-motivo" class="block text-xs font-semibold text-slate-700 mb-1">Motivo (opcional)</label>
+        <input id="anular-ot-motivo" type="text" maxlength="120" placeholder="Ej. Creada por error o duplicada" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm mb-4" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-cancelar-anular-ot" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+        <button id="btn-confirmar-anular-ot" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer">Confirmar anulación</button>
+      </div>
     </div>
   </div>
 
@@ -4225,7 +4260,7 @@
       return (String(txt || '?').trim().charAt(0) || '?').toUpperCase();
     }
     function vEntregaVencida(ot) {
-      if (!ot || !ot.dueDate || ot.status === 'terminado') return false;
+      if (!ot || !ot.dueDate || ot.status === 'terminado' || ot.status === 'anulada') return false;
       const d = new Date(ot.dueDate);
       if (isNaN(d.getTime())) return false;
       const h = new Date(); h.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
@@ -4239,7 +4274,7 @@
       const statsPorCli = {};
       let clientesConSinMonto = 0;
       clientes.forEach(c => {
-        const otsCli = ordenes.filter(o => o.clientId === c.id);
+        const otsCli = ordenes.filter(o => o.clientId === c.id && o.status !== 'anulada');
         const sinMonto = otsCli.filter(o => Number(o.cost || 0) <= 0).length;
         statsPorCli[c.id] = { total: otsCli.length, sinMonto };
         if (sinMonto > 0) clientesConSinMonto++;
@@ -4620,6 +4655,8 @@
 
     // --- Órdenes de Trabajo (OT) y Producción ---
     let otEditandoId = null;
+    let otReasignandoId = null;
+    let otAnulandoId = null;
     let prodEstadoFiltro = 'TODOS';
     let confirmarEliminarOtId = null;
 
@@ -4641,7 +4678,8 @@
         en_proceso: 'Materiales entregados',
         impresion: 'Impresión',
         acabado: 'Acabado',
-        terminado: 'Terminado'
+        terminado: 'Terminado',
+        anulada: 'Anulada'
       })[status] || 'Pendiente';
     }
 
@@ -4651,7 +4689,8 @@
         en_proceso: 'bg-blue-100 text-blue-800 border-blue-200',
         impresion: 'bg-violet-100 text-violet-800 border-violet-200',
         acabado: 'bg-orange-100 text-orange-800 border-orange-200',
-        terminado: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        terminado: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        anulada: 'bg-slate-200 text-slate-700 border-slate-300'
       })[status] || 'bg-slate-100 text-slate-700';
     }
 
@@ -4846,9 +4885,22 @@
       }
     });
 
-    function abrirModalOt(ot) {
-      otEditandoId = ot ? ot.id : null;
-      tituloModalOt.textContent = ot ? `Editar ${codigoOt(ot)}` : 'Nueva Orden de Trabajo';
+    function abrirModalOt(ot, opciones = {}) {
+      const esReasignar = Boolean(ot && opciones && opciones.reasignar);
+      otEditandoId = (ot && !esReasignar) ? ot.id : null;
+      otReasignandoId = esReasignar ? ot.id : null;
+      tituloModalOt.textContent = esReasignar
+        ? `Reasignar ${codigoOt(ot)}`
+        : (ot ? `Editar ${codigoOt(ot)}` : 'Nueva Orden de Trabajo');
+      const bannerReas = document.getElementById('banner-reasignar-ot');
+      if (bannerReas) {
+        if (esReasignar) {
+          bannerReas.textContent = `Estás reutilizando el número ${codigoOt(ot)} (antes anulada). Se guardará como una orden nueva en estado Pendiente.`;
+          bannerReas.classList.remove('hidden');
+        } else {
+          bannerReas.classList.add('hidden');
+        }
+      }
       const maquinistas = operarios.filter(op => rolesOperarios[op] === 'Maquinista');
       const listaParaOt = maquinistas.length > 0 ? maquinistas : operarios;
       const opcionesOtOp = [...listaParaOt];
@@ -4863,7 +4915,7 @@
         }).join('');
       otClienteDropdown.classList.add('hidden');
 
-      if (ot) {
+      if (ot && !esReasignar) {
         otClienteSel.value = ot.clientId || '';
         otClienteBuscar.value = ot.clientId ? nombreClientePorId(ot.clientId) : '';
         btnOtClienteLimpiar.classList.toggle('hidden', !otClienteSel.value);
@@ -4912,6 +4964,9 @@
       modalOt.classList.add('hidden');
       modalOt.classList.remove('flex');
       otEditandoId = null;
+      otReasignandoId = null;
+      const bannerReas = document.getElementById('banner-reasignar-ot');
+      if (bannerReas) bannerReas.classList.add('hidden');
     }
 
     document.getElementById('btn-nueva-ot').addEventListener('click', () => abrirModalOt(null));
@@ -4946,10 +5001,11 @@
       const dias = Math.max(0, parseInt(document.getElementById('ot-dias-entrega').value, 10) || 0);
 
       const existente = otEditandoId ? ordenes.find(o => o.id === otEditandoId) : null;
+      const reasignada = otReasignandoId ? ordenes.find(o => o.id === otReasignandoId) : null;
       const baseTime = existente ? existente.createdAt : now;
       const otObj = {
-        id: existente ? existente.id : generarIdUnico('ot'),
-        workOrderNumber: existente ? existente.workOrderNumber : correlativoOT++,
+        id: existente ? existente.id : (reasignada ? reasignada.id : generarIdUnico('ot')),
+        workOrderNumber: existente ? existente.workOrderNumber : (reasignada ? reasignada.workOrderNumber : correlativoOT++),
         clientId: otClienteSel.value,
         assignedTo: otOperarioSel.value || null,
         description: desc,
@@ -4976,11 +5032,16 @@
         paidAt: existente ? existente.paidAt : null,
         createdAt: baseTime,
         updatedAt: now,
-        finishedAt: existente ? existente.finishedAt : null
+        finishedAt: existente ? existente.finishedAt : null,
+        cancelledAt: existente ? (existente.cancelledAt || null) : null,
+        cancelReason: existente ? (existente.cancelReason || null) : null,
+        reassignedAt: reasignada ? now : (existente ? (existente.reassignedAt || null) : null),
+        reassignedFrom: reasignada ? (reasignada.cancelReason || 'OT anulada') : (existente ? (existente.reassignedFrom || null) : null)
       };
 
-      if (existente) {
-        const idx = ordenes.findIndex(o => o.id === existente.id);
+      if (existente || reasignada) {
+        const targetId = existente ? existente.id : reasignada.id;
+        const idx = ordenes.findIndex(o => o.id === targetId);
         if (idx !== -1) ordenes[idx] = otObj;
       } else {
         ordenes.unshift(otObj);
@@ -4988,6 +5049,11 @@
       guardarEstadoModulosLocal();
       cerrarModalOt();
       renderOrdenes();
+      if (reasignada) {
+        renderProduccion();
+        renderCuentas();
+        if (typeof renderClientes === 'function') renderClientes();
+      }
       renderProduccion();
       renderCuentas();
       renderClientes();
@@ -5012,7 +5078,7 @@
       return `${nombres[mIdx]} ${anio}`;
     }
 
-    function poblarSelectMesesOT(selectEl, listaOrdenes, todosLabel) {
+    function poblarSelectMesesOT(selectEl, listaOrdenes, todosLabel, incluirRapidos) {
       if (!selectEl) return;
       const prev = selectEl.value;
       const mesActual = mesKeyDeFecha(Date.now());
@@ -5022,13 +5088,17 @@
         if (k) keysSet.add(k);
       });
       const keys = Array.from(keysSet).sort((a, b) => b.localeCompare(a));
-      selectEl.innerHTML = keys.map(k =>
+      const rapidosHtml = incluirRapidos
+        ? `<option value="HOY">Hoy</option><option value="SEMANA">Esta semana</option><option value="MES">Este mes</option>`
+        : '';
+      selectEl.innerHTML = rapidosHtml + keys.map(k =>
         `<option value="${k}">${etiquetaMesAnio(k)}${k === mesActual ? ' (actual)' : ''}</option>`
       ).join('') + `<option value="TODOS">${todosLabel || 'Todos'}</option>`;
-      if (prev && (prev === 'TODOS' || keysSet.has(prev))) {
+      const validosRapidos = new Set(['HOY', 'SEMANA', 'MES']);
+      if (prev && (prev === 'TODOS' || keysSet.has(prev) || (incluirRapidos && validosRapidos.has(prev)))) {
         selectEl.value = prev;
       } else {
-        selectEl.value = mesActual;
+        selectEl.value = incluirRapidos ? 'MES' : mesActual;
       }
     }
 
@@ -5036,9 +5106,9 @@
       if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
       const badgeOt = document.getElementById('badge-count-ot');
       if (badgeOt) badgeOt.textContent = ordenes.length;
-      const activas = ordenes.filter(o => o.status !== 'terminado').length;
+      const activas = ordenes.filter(o => o.status !== 'terminado' && o.status !== 'anulada').length;
       const porCobrar = ordenes.reduce((s, o) => s + saldoPendienteOt(o), 0);
-      const cobrado = ordenes.reduce((s, o) => s + Math.min(Number(o.cost || 0), totalPagadoOt(o.id) || (o.paid ? Number(o.cost || 0) : 0)), 0);
+      const cobrado = ordenes.filter(o => o.status !== 'anulada').reduce((s, o) => s + Math.min(Number(o.cost || 0), totalPagadoOt(o.id) || (o.paid ? Number(o.cost || 0) : 0)), 0);
 
       document.getElementById('ot-kpi-total').textContent = ordenes.length;
       document.getElementById('ot-kpi-activas').textContent = activas;
@@ -5047,14 +5117,25 @@
 
       const q = normalizarTexto(inputBuscarOt.value);
       const selPerEl = document.getElementById('select-filtro-periodo-ot');
-      poblarSelectMesesOT(selPerEl, ordenes, 'Todos los trabajos');
-      const per = selPerEl ? selPerEl.value : mesKeyDeFecha(Date.now());
+      poblarSelectMesesOT(selPerEl, ordenes, 'Todos los trabajos', true);
+      const per = selPerEl ? selPerEl.value : 'MES';
       const est = selectFiltroEstadoOt.value;
       const srv = selectFiltroServicioOt.value;
+      const ahoraOt = new Date();
+      const inicioHoyOt = new Date(ahoraOt.getFullYear(), ahoraOt.getMonth(), ahoraOt.getDate()).getTime();
+      const inicioSemanaOt = inicioHoyOt - ((ahoraOt.getDay() === 0 ? 6 : ahoraOt.getDay() - 1) * 86400000);
+      const inicioMesOt = new Date(ahoraOt.getFullYear(), ahoraOt.getMonth(), 1).getTime();
 
       const filtradas = ordenes.filter(o => {
-        if (per && per !== 'TODOS') {
-          if (mesKeyDeFecha(o.createdAt || o.updatedAt || Date.now()) !== per) return false;
+        const tsOt = o.createdAt || o.updatedAt || Date.now();
+        if (per === 'HOY') {
+          if (tsOt < inicioHoyOt) return false;
+        } else if (per === 'SEMANA') {
+          if (tsOt < inicioSemanaOt) return false;
+        } else if (per === 'MES') {
+          if (tsOt < inicioMesOt) return false;
+        } else if (per && per !== 'TODOS') {
+          if (mesKeyDeFecha(tsOt) !== per) return false;
         }
         if (est !== 'TODOS' && o.status !== est) return false;
         if (srv !== 'TODOS' && o.serviceType !== srv) return false;
@@ -5067,7 +5148,7 @@
 
       const resumenListaOtEl = document.getElementById('resumen-lista-ot');
       if (resumenListaOtEl) {
-        const etqPer = per === 'TODOS' ? 'en total' : etiquetaMesAnio(per);
+        const etqPer = per === 'TODOS' ? 'en total' : (per === 'HOY' ? 'Hoy' : (per === 'SEMANA' ? 'Esta semana' : (per === 'MES' ? 'Este mes' : etiquetaMesAnio(per))));
         resumenListaOtEl.textContent = `Mostrando ${filtradas.length} ${filtradas.length === 1 ? 'trabajo' : 'trabajos'} (${etqPer})`;
       }
 
@@ -5109,12 +5190,18 @@
               <span class="v-chip${vEntregaVencida(ot) ? ' late' : ''}">${vIco('cal')}Entrega: ${entrega}${vEntregaVencida(ot) ? ' · vencida' : ''}</span>
               ${tieneAdelanto ? `<span class="v-chip warn">Adelanto: ${formatearSoles(abonado)} · Saldo: ${formatearSoles(saldo)}</span>` : ''}
             </div>
-            ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
+            ${estado === 'anulada'
+              ? `<p class="v-note-cancel">Anulada${ot.cancelledAt ? ' el ' + new Date(ot.cancelledAt).toLocaleDateString('es-PE') : ''}${ot.cancelReason ? ' · ' + ot.cancelReason : ''}. Número disponible para reasignar.</p>`
+              : `${ot.reassignedAt ? `<p class="text-[11px] font-medium text-sky-700">Reasignada el ${new Date(ot.reassignedAt).toLocaleDateString('es-PE')}</p>` : ''}${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}`}
             <div class="v-actions">
-              <button type="button" data-ot-pagar="${ot.id}" class="v-act ${saldado ? 'v-act-done' : 'v-act-main'}">
-                ${saldado ? 'Cobrado ✓' : (tieneAdelanto ? 'Cobrar saldo' : 'Cobrar')}
-              </button>
-              <button type="button" data-ot-editar="${ot.id}" class="v-act v-act-soft">Editar</button>
+              ${estado === 'anulada'
+                ? `<button type="button" data-ot-reasignar="${ot.id}" class="v-act v-act-main">Reasignar ${codigoOt(ot)}</button>`
+                : `<button type="button" data-ot-pagar="${ot.id}" class="v-act ${saldado ? 'v-act-done' : 'v-act-main'}">
+                     ${saldado ? 'Cobrado ✓' : (tieneAdelanto ? 'Cobrar saldo' : 'Cobrar')}
+                   </button>
+                   <button type="button" data-ot-editar="${ot.id}" class="v-act v-act-soft">Editar</button>
+                   <button type="button" data-ot-anular="${ot.id}" class="v-act v-act-warn">Anular</button>`
+              }
               ${confirmando
                 ? `<button type="button" data-ot-eliminar-ok="${ot.id}" class="v-act v-act-danger-solid ml-auto">Confirmar</button>
                    <button type="button" data-ot-eliminar-cancel="1" class="v-act v-act-text">Cancelar</button>`
@@ -5340,6 +5427,18 @@
         }
         return;
       }
+      const btnReas = e.target.closest('button[data-ot-reasignar]');
+      if (btnReas) {
+        const ot = ordenes.find(o => o.id === btnReas.dataset.otReasignar);
+        if (ot) abrirModalOt(ot, { reasignar: true });
+        return;
+      }
+      const btnAnul = e.target.closest('button[data-ot-anular]');
+      if (btnAnul) {
+        const ot = ordenes.find(o => o.id === btnAnul.dataset.otAnular);
+        if (ot) abrirModalAnularOt(ot);
+        return;
+      }
       const btnEd = e.target.closest('button[data-ot-editar]');
       if (btnEd) {
         const ot = ordenes.find(o => o.id === btnEd.dataset.otEditar);
@@ -5371,6 +5470,64 @@
       }
     });
 
+
+    // --- Anular y Reasignar OT ---
+    const modalAnularOt = document.getElementById('modal-anular-ot');
+    const tituloAnularOt = document.getElementById('titulo-modal-anular-ot');
+    const subtituloAnularOt = document.getElementById('subtitulo-modal-anular-ot');
+    const bloqueoAnularOt = document.getElementById('bloqueo-anular-ot');
+    const cuerpoAnularOt = document.getElementById('cuerpo-anular-ot');
+    const inputMotivoAnularOt = document.getElementById('anular-ot-motivo');
+    const btnConfirmarAnularOt = document.getElementById('btn-confirmar-anular-ot');
+
+    function abrirModalAnularOt(ot) {
+      otAnulandoId = ot.id;
+      const abonado = totalPagadoOt(ot.id);
+      tituloAnularOt.textContent = `Anular ${codigoOt(ot)}`;
+      subtituloAnularOt.textContent = `${nombreClientePorId(ot.clientId)} · ${ot.description || 'Sin descripción'}`;
+      if (abonado > 0) {
+        bloqueoAnularOt.textContent = `Esta orden tiene cobros registrados (${formatearSoles(abonado)}). Para evitar descuadres en Cuentas, primero revierte el pago desde el historial antes de anularla.`;
+        bloqueoAnularOt.classList.remove('hidden');
+        cuerpoAnularOt.classList.add('hidden');
+        btnConfirmarAnularOt.classList.add('hidden');
+      } else {
+        bloqueoAnularOt.classList.add('hidden');
+        cuerpoAnularOt.classList.remove('hidden');
+        btnConfirmarAnularOt.classList.remove('hidden');
+        inputMotivoAnularOt.value = '';
+      }
+      modalAnularOt.classList.remove('hidden');
+      modalAnularOt.classList.add('flex');
+    }
+
+    function cerrarModalAnularOt() {
+      modalAnularOt.classList.add('hidden');
+      modalAnularOt.classList.remove('flex');
+      otAnulandoId = null;
+    }
+
+    document.getElementById('btn-cerrar-anular-ot').addEventListener('click', cerrarModalAnularOt);
+    document.getElementById('btn-cancelar-anular-ot').addEventListener('click', cerrarModalAnularOt);
+    btnConfirmarAnularOt.addEventListener('click', () => {
+      if (!otAnulandoId) return;
+      const ot = ordenes.find(o => o.id === otAnulandoId);
+      if (!ot || totalPagadoOt(ot.id) > 0) return;
+      const now = Date.now();
+      ot.status = 'anulada';
+      ot.cost = 0;
+      ot.paid = false;
+      ot.paidAt = null;
+      ot.cancelledAt = now;
+      ot.cancelReason = inputMotivoAnularOt.value.trim() || 'Anulada por administración';
+      ot.updatedAt = now;
+      guardarEstadoModulosLocal();
+      cerrarModalAnularOt();
+      renderOrdenes();
+      renderProduccion();
+      renderCuentas();
+      if (typeof renderClientes === 'function') renderClientes();
+    });
+
     // --- Flujo de Producción ---
     const inputBuscarProd = document.getElementById('input-buscar-prod');
     const selectFechaProd = document.getElementById('select-fecha-prod');
@@ -5392,7 +5549,7 @@
     });
 
     function renderProduccion() {
-      const activas = ordenes.filter(o => o.status !== 'terminado').length;
+      const activas = ordenes.filter(o => o.status !== 'terminado' && o.status !== 'anulada').length;
       if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
       const badgeProd = document.getElementById('badge-count-prod');
       if (badgeProd) badgeProd.textContent = activas;
@@ -5408,6 +5565,7 @@
       const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
 
       const lista = ordenes.filter(o => {
+        if (o.status === 'anulada') return false;
         if (modoApp === 'operario' && operarioModoFiltro) {
           if (normalizarTexto(o.assignedTo) !== normalizarTexto(operarioModoFiltro)) return false;
         }
@@ -5545,6 +5703,7 @@
     }
 
     function saldoPendienteOt(ot) {
+      if (ot && ot.status === 'anulada') return 0;
       const bal = Number(ot.cost || 0) - totalPagadoOt(ot.id);
       return bal > 0.0001 ? bal : 0;
     }
@@ -5565,7 +5724,7 @@
     function construirResumenesDeuda() {
       const porCliente = {};
       ordenes.forEach(ot => {
-        if (Number(ot.cost || 0) <= 0) return;
+        if (ot.status === 'anulada' || Number(ot.cost || 0) <= 0) return;
         const cid = ot.clientId || '__sin_cliente__';
         if (!porCliente[cid]) porCliente[cid] = [];
         porCliente[cid].push(ot);
