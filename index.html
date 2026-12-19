@@ -210,6 +210,10 @@
     .v-act-warn{background:#FEF3C7;color:#92400E}
     .v-act-warn:hover{background:#FDE68A}
     .v-note-cancel{font-size:13px;color:#475569;background:#EEF2F6;border:1px dashed #CBD5E1;border-radius:10px;padding:8px 12px}
+    .ac-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+    .ac-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #F59E0B;background:#FFFBEB;color:#92400E;cursor:pointer;transition:all .15s}
+    .ac-chip:hover{background:#FEF3C7}
+    .ac-chip.done{border-color:#10B981;background:#ECFDF5;color:#065F46}
     .v-amount{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:var(--ink);white-space:nowrap}
     .v-title{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
     .v-info{display:grid;gap:4px;font-size:14px;color:var(--ink-2);margin:0}
@@ -2020,7 +2024,8 @@
     let ordenes = [];
     let pagos = [];
     let notificacionesProduccion = [];
-    const ROLES_OPERARIO = ['Maquinista', 'Ayudante', 'Asistente Administrador', 'Jefe'];
+    let notificacionesOperarios = [];
+    const ROLES_OPERARIO = ['Maquinista', 'Acabado', 'Ayudante', 'Asistente Administrador', 'Jefe'];
     let notificacionesVencidasOk = {};
     let rolesOperarios = {};
     let correlativoOT = 1;
@@ -2062,6 +2067,7 @@
         if (Array.isArray(parsedMod.ordenes)) ordenes = parsedMod.ordenes;
         if (Array.isArray(parsedMod.pagos)) pagos = parsedMod.pagos;
         if (Array.isArray(parsedMod.notificacionesProduccion)) notificacionesProduccion = parsedMod.notificacionesProduccion;
+        if (Array.isArray(parsedMod.notificacionesOperarios)) notificacionesOperarios = parsedMod.notificacionesOperarios;
         if (parsedMod.notificacionesVencidasOk && typeof parsedMod.notificacionesVencidasOk === 'object') notificacionesVencidasOk = parsedMod.notificacionesVencidasOk;
         if (parsedMod.rolesOperarios && typeof parsedMod.rolesOperarios === 'object') rolesOperarios = parsedMod.rolesOperarios;
         if (typeof parsedMod.correlativoOT === 'number') correlativoOT = parsedMod.correlativoOT;
@@ -2129,7 +2135,7 @@
       const soloLocal = opts && opts.soloLocal;
       try {
         localStorage.setItem(STORAGE_KEY_MODULOS, JSON.stringify({
-          clientes, ordenes, pagos, notificacionesProduccion, notificacionesVencidasOk, rolesOperarios, correlativoOT, tarifasGenerales,
+          clientes, ordenes, pagos, notificacionesProduccion, notificacionesOperarios, notificacionesVencidasOk, rolesOperarios, correlativoOT, tarifasGenerales,
           modoApp, operarioModoFiltro, configEmpresa
         }));
       } catch (err) {
@@ -2142,6 +2148,7 @@
           ordenes: JSON.parse(JSON.stringify(ordenes)),
           pagos: JSON.parse(JSON.stringify(pagos)),
           notificacionesProduccion: JSON.parse(JSON.stringify(notificacionesProduccion)),
+          notificacionesOperarios: JSON.parse(JSON.stringify(notificacionesOperarios)),
           notificacionesVencidasOk: JSON.parse(JSON.stringify(notificacionesVencidasOk || {})),
           rolesOperarios: JSON.parse(JSON.stringify(rolesOperarios || {})),
           correlativoOT: Number(correlativoOT) || 1,
@@ -3156,16 +3163,25 @@
           if (doc.exists) {
             const data = doc.data();
             const prevNotifIds = new Set((notificacionesProduccion || []).map(n => n.id));
+            const prevNotifOpIds = new Set((notificacionesOperarios || []).map(n => n.id));
             if (Array.isArray(data.clientes)) clientes = data.clientes;
             if (Array.isArray(data.ordenes)) ordenes = data.ordenes;
             if (Array.isArray(data.pagos)) pagos = data.pagos;
             if (Array.isArray(data.notificacionesProduccion)) notificacionesProduccion = data.notificacionesProduccion;
+            if (Array.isArray(data.notificacionesOperarios)) notificacionesOperarios = data.notificacionesOperarios;
             if (data.notificacionesVencidasOk && typeof data.notificacionesVencidasOk === 'object') notificacionesVencidasOk = data.notificacionesVencidasOk;
             if (data.rolesOperarios && typeof data.rolesOperarios === 'object') rolesOperarios = data.rolesOperarios;
             if (erpSnapshotListo && modoApp !== 'operario' && Array.isArray(notificacionesProduccion)) {
               const nuevas = notificacionesProduccion.filter(n => n && n.id && !prevNotifIds.has(n.id));
               if (nuevas.length > 0 && typeof mostrarToastProduccion === 'function') {
                 mostrarToastProduccion(nuevas[0]);
+              }
+            }
+            if (erpSnapshotListo && modoApp === 'operario' && operarioModoFiltro && Array.isArray(notificacionesOperarios)) {
+              const opKey = normalizarTexto(operarioModoFiltro);
+              const nuevasOp = notificacionesOperarios.filter(n => n && n.id && !prevNotifOpIds.has(n.id) && normalizarTexto(n.operario) === opKey);
+              if (nuevasOp.length > 0 && typeof mostrarToastOperario === 'function') {
+                mostrarToastOperario(nuevasOp[0]);
               }
             }
             erpSnapshotListo = true;
@@ -5036,15 +5052,31 @@
         cancelledAt: existente ? (existente.cancelledAt || null) : null,
         cancelReason: existente ? (existente.cancelReason || null) : null,
         reassignedAt: reasignada ? now : (existente ? (existente.reassignedAt || null) : null),
-        reassignedFrom: reasignada ? (reasignada.cancelReason || 'OT anulada') : (existente ? (existente.reassignedFrom || null) : null)
+        reassignedFrom: reasignada ? (reasignada.cancelReason || 'OT anulada') : (existente ? (existente.reassignedFrom || null) : null),
+        acabadosHechos: existente && existente.acabadosHechos && typeof existente.acabadosHechos === 'object' ? existente.acabadosHechos : {}
       };
 
+      const opAnterior = existente ? normalizarTexto(existente.assignedTo || '') : '';
+      const opNuevo = normalizarTexto(otObj.assignedTo || '');
       if (existente || reasignada) {
         const targetId = existente ? existente.id : reasignada.id;
         const idx = ordenes.findIndex(o => o.id === targetId);
         if (idx !== -1) ordenes[idx] = otObj;
       } else {
         ordenes.unshift(otObj);
+      }
+      if (otObj.assignedTo) {
+        if (reasignada) {
+          registrarNotificacionOperario(otObj, 'reasignada');
+        } else if (!existente) {
+          registrarNotificacionOperario(otObj, 'nueva');
+        } else if (opNuevo && opNuevo !== opAnterior) {
+          registrarNotificacionOperario(otObj, 'asignada');
+        }
+      }
+      // Caso A: Si la OT es SOLO acabado (sin impresión), notificar de inmediato al personal con rol Acabado
+      if (otObj.serviceType !== 'impresion' && (!existente || reasignada)) {
+        notificarOperariosAcabado(otObj, reasignada ? 'reasignada' : 'acabado');
       }
       guardarEstadoModulosLocal();
       cerrarModalOt();
@@ -5567,7 +5599,16 @@
       const lista = ordenes.filter(o => {
         if (o.status === 'anulada') return false;
         if (modoApp === 'operario' && operarioModoFiltro) {
-          if (normalizarTexto(o.assignedTo) !== normalizarTexto(operarioModoFiltro)) return false;
+          const opSelKey = normalizarTexto(operarioModoFiltro);
+          const rolSel = rolesOperarios[operarioModoFiltro] || '';
+          const esMio = normalizarTexto(o.assignedTo) === opSelKey;
+          if (rolSel === 'Acabado') {
+            const esSoloAcabado = o.serviceType && o.serviceType !== 'impresion';
+            const yaEnAcabado = tieneAcabado(o) && (o.status === 'acabado' || o.status === 'terminado');
+            if (!esMio && !esSoloAcabado && !yaEnAcabado) return false;
+          } else if (!esMio) {
+            return false;
+          }
         }
         if (prodEstadoFiltro !== 'TODOS' && o.status !== prodEstadoFiltro) return false;
         if (srvFilt !== 'TODOS' && o.serviceType !== srvFilt) return false;
@@ -5633,6 +5674,17 @@
               ${formatoTxt ? `<span class="v-chip">${formatoTxt}</span>` : ''}
               ${papelTxt ? `<span class="v-chip">${papelTxt}</span>` : ''}
             </div>
+            ${(() => {
+              const acList = listaAcabadosOt(ot);
+              if (acList.length === 0) return '';
+              const hechos = ot.acabadosHechos && typeof ot.acabadosHechos === 'object' ? ot.acabadosHechos : {};
+              return `<div class="ac-wrap" role="group" aria-label="Checklist de acabados">
+                ${acList.map(a => {
+                  const ok = Boolean(hechos[a.key]);
+                  return `<button type="button" data-ac-toggle="${ot.id}" data-ac-key="${a.key}" class="ac-chip${ok ? ' done' : ''}" aria-pressed="${ok ? 'true' : 'false'}">${ok ? '✓' : '○'} ${a.label}</button>`;
+                }).join('')}
+              </div>`;
+            })()}
             ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
             <div class="v-actions">
               ${prev ? `<button type="button" data-prod-mover="${ot.id}" data-prod-destino="${prev}" class="v-act v-act-outline">← ${etiquetaEstadoOt(prev)}</button>` : ''}
@@ -5649,6 +5701,18 @@
     selectServicioProd.addEventListener('change', renderProduccion);
 
     vistaProduccionEl.addEventListener('click', (e) => {
+      const btnAc = e.target.closest('button[data-ac-toggle]');
+      if (btnAc) {
+        const otAc = ordenes.find(o => o.id === btnAc.dataset.acToggle);
+        const keyAc = btnAc.dataset.acKey;
+        if (!otAc || !keyAc) return;
+        if (!otAc.acabadosHechos || typeof otAc.acabadosHechos !== 'object') otAc.acabadosHechos = {};
+        otAc.acabadosHechos[keyAc] = !otAc.acabadosHechos[keyAc];
+        otAc.updatedAt = Date.now();
+        guardarEstadoModulosLocal();
+        renderProduccion();
+        return;
+      }
       const btn = e.target.closest('button[data-prod-mover]');
       if (!btn) return;
       const ot = ordenes.find(o => o.id === btn.dataset.prodMover);
@@ -5659,6 +5723,10 @@
       ot.status = destino;
       ot.updatedAt = Date.now();
       if (destino === 'terminado' && !ot.finishedAt) ot.finishedAt = Date.now();
+      // Caso B: Si una orden de Impresión + acabado(s) entra a Acabado, avisar al encargado de Acabado
+      if (destino === 'acabado' && estadoPrevio !== 'acabado' && tieneAcabado(ot)) {
+        notificarOperariosAcabado(ot, 'acabado');
+      }
       if (etapasOrden.indexOf(destino) > etapasOrden.indexOf(estadoPrevio)) {
         notificacionesProduccion.unshift({
           id: 'np_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -6747,10 +6815,132 @@
     const notifResumenPill = document.getElementById('notif-resumen-pill');
     const listaNotificacionesEl = document.getElementById('lista-notificaciones');
 
+    
+    function listaAcabadosOt(ot) {
+      if (!ot) return [];
+      const res = [];
+      const srv = ot.serviceType || 'impresion';
+      const lamNom = (ot.laminationType === 'brillo') ? 'Plastificado Brillo' : 'Plastificado Mate';
+      if (srv === 'plastificado') {
+        res.push({ key: 'plastificado', label: lamNom });
+      } else if (srv === 'troquelado') {
+        res.push({ key: 'troquelado', label: 'Troquelado' });
+      } else if (srv === 'corte') {
+        res.push({ key: 'corte', label: 'Corte' });
+      } else {
+        if (ot.laminationType || ot.laminationCost != null) res.push({ key: 'plastificado', label: lamNom });
+        if (ot.dieCuttingCost != null) res.push({ key: 'troquelado', label: 'Troquelado' });
+        if (ot.cuttingCost != null) res.push({ key: 'corte', label: 'Corte' });
+      }
+      return res;
+    }
+
+    function registrarNotificacionOperario(ot, tipo, operarioOverride, descripcionOverride) {
+      const targetOp = operarioOverride != null ? operarioOverride : (ot ? ot.assignedTo : '');
+      if (!ot || !targetOp || ot.status === 'anulada') return;
+      const opNombre = String(targetOp).trim();
+      if (!opNombre) return;
+      if (!Array.isArray(notificacionesOperarios)) notificacionesOperarios = [];
+      const opKey = normalizarTexto(opNombre);
+      notificacionesOperarios = notificacionesOperarios.filter(n => !(n && n.orderId === ot.id && normalizarTexto(n.operario) === opKey));
+      notificacionesOperarios.unshift({
+        id: 'no_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        orderId: ot.id,
+        numeroOT: codigoOt(ot),
+        cliente: nombreClientePorId(ot.clientId),
+        descripcion: descripcionOverride != null ? descripcionOverride : (ot.description || ''),
+        fechaEntrega: ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '',
+        operario: opNombre,
+        tipo: tipo || 'nueva',
+        fecha: Date.now()
+      });
+      if (notificacionesOperarios.length > 120) {
+        notificacionesOperarios = notificacionesOperarios.slice(0, 120);
+      }
+    }
+
+    function notificarOperariosAcabado(ot, tipo) {
+      if (!ot || ot.status === 'anulada') return;
+      const acabados = listaAcabadosOt(ot);
+      if (acabados.length === 0) return;
+      const encargados = (operarios || []).filter(op => rolesOperarios[op] === 'Acabado');
+      if (encargados.length === 0) return;
+      const resumenAc = acabados.map(a => a.label).join(' · ');
+      const desc = `${ot.description ? ot.description + ' — ' : ''}${resumenAc}`;
+      encargados.forEach(op => {
+        registrarNotificacionOperario(ot, tipo || 'acabado', op, desc);
+      });
+    }
+
     function actualizarNotificaciones() {
       if (!badgeNotifCount || !listaNotificacionesEl) return;
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
+
+      // En Modo Operario: bandeja completamente separada (solo órdenes asignadas a ese operario)
+      if (modoApp === 'operario') {
+        const opKey = normalizarTexto(operarioModoFiltro || '');
+        const misAvisos = (Array.isArray(notificacionesOperarios) ? notificacionesOperarios : [])
+          .filter(n => n && opKey && normalizarTexto(n.operario) === opKey);
+        const totalOp = misAvisos.length;
+        badgeNotifCount.textContent = totalOp > 99 ? '99+' : String(totalOp);
+        badgeNotifCount.classList.toggle('hidden', totalOp === 0);
+        if (btnNotificaciones) {
+          btnNotificaciones.classList.toggle('ring-2', totalOp > 0);
+          btnNotificaciones.classList.toggle('ring-sky-400/80', totalOp > 0);
+          btnNotificaciones.classList.remove('ring-rose-400/80');
+        }
+        if (notifResumenPill) {
+          notifResumenPill.textContent = totalOp === 0 ? 'Al día' : `${totalOp} ${totalOp === 1 ? 'orden' : 'órdenes'}`;
+          notifResumenPill.className = totalOp === 0
+            ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700'
+            : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700';
+        }
+        if (!operarioModoFiltro) {
+          listaNotificacionesEl.innerHTML = `
+            <div class="py-6 text-center text-slate-500">
+              <p class="font-semibold text-slate-700">Selecciona un operario</p>
+              <p class="mt-1">Elige tu nombre en Modo Operario para ver las órdenes asignadas a ti.</p>
+            </div>
+          `;
+          return;
+        }
+        if (totalOp === 0) {
+          listaNotificacionesEl.innerHTML = `
+            <div class="py-6 text-center text-slate-500">
+              <p class="font-semibold text-emerald-700">Todo al día</p>
+              <p class="mt-1">No tienes órdenes nuevas asignadas para <strong>${operarioModoFiltro}</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+        listaNotificacionesEl.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-sky-700">Mis órdenes asignadas (${totalOp})</p>
+              ${totalOp > 1 ? '<button type="button" data-notif-op-ok-all="1" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Marcar todo recibido</button>' : ''}
+            </div>
+            <div class="space-y-1.5">
+              ${misAvisos.map(n => {
+                const etqTipo = n.tipo === 'acabado' ? 'Lista para acabado' : (n.tipo === 'reasignada' ? 'Reasignada' : (n.tipo === 'asignada' ? 'Asignada' : 'Nueva orden'));
+                return `
+                  <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <p class="font-bold text-slate-900 truncate">${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}</p>
+                      <p class="text-[11px] text-slate-700 truncate">${n.descripcion || 'Sin descripción'}</p>
+                      <p class="text-[10px] text-sky-700 font-semibold mt-0.5">${etqTipo}${n.fechaEntrega ? ' · Entrega: ' + n.fechaEntrega : ''}</p>
+                    </div>
+                    <button type="button" data-notif-op-ok="${n.id}" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 cursor-pointer">Recibido</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (btnNotificaciones) btnNotificaciones.classList.remove('ring-sky-400/80');
 
       const otsVencidas = ordenes
         .filter(ot => vEntregaVencida(ot) && notificacionesVencidasOk[ot.id] !== (ot.dueDate || 1))
@@ -6903,6 +7093,24 @@
           actualizarNotificaciones();
           return;
         }
+        const btnOpOk = e.target.closest('button[data-notif-op-ok]');
+        if (btnOpOk) {
+          e.stopPropagation();
+          const nid = btnOpOk.dataset.notifOpOk;
+          notificacionesOperarios = (notificacionesOperarios || []).filter(n => n.id !== nid);
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
+        const btnOpOkAll = e.target.closest('button[data-notif-op-ok-all]');
+        if (btnOpOkAll) {
+          e.stopPropagation();
+          const opKey = normalizarTexto(operarioModoFiltro || '');
+          notificacionesOperarios = (notificacionesOperarios || []).filter(n => normalizarTexto(n.operario) !== opKey);
+          guardarEstadoModulosLocal();
+          actualizarNotificaciones();
+          return;
+        }
         const btnOkAll = e.target.closest('button[data-notif-ok-all]');
         if (btnOkAll) {
           e.stopPropagation();
@@ -6966,11 +7174,36 @@
       if (toastProdTimer) { clearTimeout(toastProdTimer); toastProdTimer = null; }
     }
 
+    let toastProdTipo = 'admin';
+    const toastProdEtiqueta = document.getElementById('toast-prod-etiqueta');
+
     function mostrarToastProduccion(n) {
       if (!toastProdEl || !n) return;
       toastProdActualId = n.id;
+      toastProdTipo = 'admin';
+      if (toastProdEtiqueta) {
+        toastProdEtiqueta.textContent = 'Avance de producción';
+        toastProdEtiqueta.className = 'text-[11px] font-bold uppercase tracking-wide text-emerald-400';
+      }
+      if (btnOkToastProd) btnOkToastProd.textContent = 'OK';
       toastProdTitulo.textContent = `${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}`;
       toastProdDetalle.textContent = `${n.estadoAnterior || ''} → ${n.estadoNuevo || ''}${n.operario ? ' · Operario: ' + n.operario : ''}`;
+      toastProdEl.classList.remove('hidden');
+      if (toastProdTimer) clearTimeout(toastProdTimer);
+      toastProdTimer = setTimeout(ocultarToastProduccion, 12000);
+    }
+
+    function mostrarToastOperario(n) {
+      if (!toastProdEl || !n) return;
+      toastProdActualId = n.id;
+      toastProdTipo = 'operario';
+      if (toastProdEtiqueta) {
+        toastProdEtiqueta.textContent = n.tipo === 'acabado' ? 'Lista para acabado' : (n.tipo === 'reasignada' ? 'Orden reasignada' : 'Nueva orden asignada');
+        toastProdEtiqueta.className = 'text-[11px] font-bold uppercase tracking-wide text-sky-400';
+      }
+      if (btnOkToastProd) btnOkToastProd.textContent = 'Recibido';
+      toastProdTitulo.textContent = `${n.numeroOT || 'OT'} · ${n.cliente || 'Cliente'}`;
+      toastProdDetalle.textContent = `${n.descripcion || 'Sin descripción'}${n.fechaEntrega ? ' · Entrega: ' + n.fechaEntrega : ''}`;
       toastProdEl.classList.remove('hidden');
       if (toastProdTimer) clearTimeout(toastProdTimer);
       toastProdTimer = setTimeout(ocultarToastProduccion, 12000);
@@ -6986,7 +7219,11 @@
     if (btnOkToastProd) {
       btnOkToastProd.addEventListener('click', () => {
         if (toastProdActualId) {
-          notificacionesProduccion = notificacionesProduccion.filter(x => x.id !== toastProdActualId);
+          if (toastProdTipo === 'operario') {
+            notificacionesOperarios = (notificacionesOperarios || []).filter(x => x.id !== toastProdActualId);
+          } else {
+            notificacionesProduccion = notificacionesProduccion.filter(x => x.id !== toastProdActualId);
+          }
           guardarEstadoModulosLocal();
           actualizarNotificaciones();
         }
@@ -7012,7 +7249,7 @@
   <div id="toast-produccion" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 z-50">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 flex-1">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-400">Avance de producción</p>
+        <p id="toast-prod-etiqueta" class="text-[11px] font-bold uppercase tracking-wide text-emerald-400">Avance de producción</p>
         <p id="toast-prod-titulo" class="text-sm font-bold text-white mt-0.5 truncate"></p>
         <p id="toast-prod-detalle" class="text-xs text-slate-300 mt-0.5"></p>
       </div>
