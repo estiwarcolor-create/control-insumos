@@ -846,6 +846,9 @@
           <select id="select-nuevo-rol-operario" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">Sin función</option>
             <option value="Maquinista">Maquinista</option>
+            <option value="Plastificado">Plastificado</option>
+            <option value="Troquelador">Troquelador</option>
+            <option value="Corte">Corte</option>
             <option value="Ayudante">Ayudante</option>
             <option value="Asistente Administrador">Asistente Administrador</option>
             <option value="Jefe">Jefe</option>
@@ -2025,7 +2028,7 @@
     let pagos = [];
     let notificacionesProduccion = [];
     let notificacionesOperarios = [];
-    const ROLES_OPERARIO = ['Maquinista', 'Acabado', 'Ayudante', 'Asistente Administrador', 'Jefe'];
+    const ROLES_OPERARIO = ['Maquinista', 'Plastificado', 'Troquelador', 'Corte', 'Ayudante', 'Asistente Administrador', 'Jefe'];
     let notificacionesVencidasOk = {};
     let rolesOperarios = {};
     let correlativoOT = 1;
@@ -5602,7 +5605,14 @@
           const opSelKey = normalizarTexto(operarioModoFiltro);
           const rolSel = rolesOperarios[operarioModoFiltro] || '';
           const esMio = normalizarTexto(o.assignedTo) === opSelKey;
-          if (rolSel === 'Acabado') {
+          const mapaRolAc = { Plastificado: 'plastificado', Troquelador: 'troquelado', Corte: 'corte' };
+          if (mapaRolAc[rolSel]) {
+            const keyBuscada = mapaRolAc[rolSel];
+            const llevaServicio = listaAcabadosOt(o).some(a => a.key === keyBuscada);
+            const esSoloMiServicio = o.serviceType === keyBuscada;
+            const yaEnAcabado = llevaServicio && (o.status === 'acabado' || o.status === 'terminado');
+            if (!esMio && !esSoloMiServicio && !yaEnAcabado) return false;
+          } else if (rolSel === 'Acabado') {
             const esSoloAcabado = o.serviceType && o.serviceType !== 'impresion';
             const yaEnAcabado = tieneAcabado(o) && (o.status === 'acabado' || o.status === 'terminado');
             if (!esMio && !esSoloAcabado && !yaEnAcabado) return false;
@@ -6859,15 +6869,31 @@
       }
     }
 
+    function rolParaAcabado(key) {
+      if (key === 'plastificado') return 'Plastificado';
+      if (key === 'troquelado') return 'Troquelador';
+      if (key === 'corte') return 'Corte';
+      return 'Acabado';
+    }
+
     function notificarOperariosAcabado(ot, tipo) {
       if (!ot || ot.status === 'anulada') return;
       const acabados = listaAcabadosOt(ot);
       if (acabados.length === 0) return;
-      const encargados = (operarios || []).filter(op => rolesOperarios[op] === 'Acabado');
-      if (encargados.length === 0) return;
-      const resumenAc = acabados.map(a => a.label).join(' · ');
-      const desc = `${ot.description ? ot.description + ' — ' : ''}${resumenAc}`;
-      encargados.forEach(op => {
+      const porOperario = {};
+      acabados.forEach(ac => {
+        const rolBuscado = rolParaAcabado(ac.key);
+        let encargados = (operarios || []).filter(op => rolesOperarios[op] === rolBuscado);
+        if (encargados.length === 0) {
+          encargados = (operarios || []).filter(op => rolesOperarios[op] === 'Acabado');
+        }
+        encargados.forEach(op => {
+          if (!porOperario[op]) porOperario[op] = [];
+          porOperario[op].push(ac.label);
+        });
+      });
+      Object.entries(porOperario).forEach(([op, labels]) => {
+        const desc = `${ot.description ? ot.description + ' — ' : ''}${labels.join(' · ')}`;
         registrarNotificacionOperario(ot, tipo || 'acabado', op, desc);
       });
     }
