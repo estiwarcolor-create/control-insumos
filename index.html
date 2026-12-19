@@ -214,6 +214,8 @@
     .ac-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid #F59E0B;background:#FFFBEB;color:#92400E;cursor:pointer;transition:all .15s}
     .ac-chip:hover{background:#FEF3C7}
     .ac-chip.done{border-color:#10B981;background:#ECFDF5;color:#065F46}
+    .v-note-op{font-size:13px;color:#0C4A6E;background:#F0F9FF;border-left:3px solid #0EA5E9;border-radius:8px;padding:7px 11px;line-height:1.35}
+    .v-note-op b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#0369A1;margin-bottom:2px}
     .v-amount{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:var(--ink);white-space:nowrap}
     .v-title{font-size:17px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
     .v-info{display:grid;gap:4px;font-size:14px;color:var(--ink-2);margin:0}
@@ -1565,6 +1567,29 @@
   </div>
 
   
+  
+  <!-- Modal Comentario de Producción (Maquinista / Operario) -->
+  <div id="modal-comentario-prod" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 id="titulo-comentario-prod" class="text-lg font-bold text-slate-900">Comentario de producción</h3>
+          <p id="subtitulo-comentario-prod" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btn-cerrar-comentario-prod" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer" aria-label="Cerrar">&times;</button>
+      </div>
+      <label for="input-comentario-prod" class="block text-xs font-semibold text-slate-700 mb-1">Observación o detalle final del trabajo</label>
+      <textarea id="input-comentario-prod" rows="3" maxlength="400" placeholder="Ej. Se imprimieron 50 pliegos extra, se ajustó color a muestra, faltaron hojas..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm mb-3"></textarea>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-limpiar-comentario-prod" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer">Borrar</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btn-cancelar-comentario-prod" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+          <button id="btn-guardar-comentario-prod" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 cursor-pointer">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Anular Orden de Trabajo -->
   <div id="modal-anular-ot" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl">
@@ -5056,7 +5081,10 @@
         cancelReason: existente ? (existente.cancelReason || null) : null,
         reassignedAt: reasignada ? now : (existente ? (existente.reassignedAt || null) : null),
         reassignedFrom: reasignada ? (reasignada.cancelReason || 'OT anulada') : (existente ? (existente.reassignedFrom || null) : null),
-        acabadosHechos: existente && existente.acabadosHechos && typeof existente.acabadosHechos === 'object' ? existente.acabadosHechos : {}
+        acabadosHechos: existente && existente.acabadosHechos && typeof existente.acabadosHechos === 'object' ? existente.acabadosHechos : {},
+        operatorNote: existente ? (existente.operatorNote || null) : null,
+        operatorNoteBy: existente ? (existente.operatorNoteBy || null) : null,
+        operatorNoteAt: existente ? (existente.operatorNoteAt || null) : null
       };
 
       const opAnterior = existente ? normalizarTexto(existente.assignedTo || '') : '';
@@ -5175,7 +5203,7 @@
         if (est !== 'TODOS' && o.status !== est) return false;
         if (srv !== 'TODOS' && o.serviceType !== srv) return false;
         if (q) {
-          const txt = [codigoOt(o), o.description, o.notes || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          const txt = [codigoOt(o), o.description, o.notes || '', o.operatorNote || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
           if (!txt.includes(q)) return false;
         }
         return true;
@@ -5227,7 +5255,7 @@
             </div>
             ${estado === 'anulada'
               ? `<p class="v-note-cancel">Anulada${ot.cancelledAt ? ' el ' + new Date(ot.cancelledAt).toLocaleDateString('es-PE') : ''}${ot.cancelReason ? ' · ' + ot.cancelReason : ''}. Número disponible para reasignar.</p>`
-              : `${ot.reassignedAt ? `<p class="text-[11px] font-medium text-sky-700">Reasignada el ${new Date(ot.reassignedAt).toLocaleDateString('es-PE')}</p>` : ''}${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}`}
+              : `${ot.reassignedAt ? `<p class="text-[11px] font-medium text-sky-700">Reasignada el ${new Date(ot.reassignedAt).toLocaleDateString('es-PE')}</p>` : ''}${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}${ot.operatorNote ? `<p class="v-note-op"><b>${ot.operatorNoteBy ? ot.operatorNoteBy : 'Operario'}${ot.operatorNoteAt ? ' · ' + new Date(ot.operatorNoteAt).toLocaleDateString('es-PE') : ''}</b>${ot.operatorNote}</p>` : ''}`}
             <div class="v-actions">
               ${estado === 'anulada'
                 ? `<button type="button" data-ot-reasignar="${ot.id}" class="v-act v-act-main">Reasignar ${codigoOt(ot)}</button>`
@@ -5626,7 +5654,7 @@
         if (fechaFilt === 'week' && o.createdAt < inicioSemana) return false;
         if (fechaFilt === 'month' && o.createdAt < inicioMes) return false;
         if (q) {
-          const txt = [codigoOt(o), o.description, o.notes || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
+          const txt = [codigoOt(o), o.description, o.notes || '', o.operatorNote || '', nombreClientePorId(o.clientId), o.assignedTo || ''].map(normalizarTexto).join('');
           if (!txt.includes(q)) return false;
         }
         return true;
@@ -5696,9 +5724,11 @@
               </div>`;
             })()}
             ${ot.notes ? `<p class="v-note">${ot.notes}</p>` : ''}
+            ${ot.operatorNote ? `<p class="v-note-op"><b>${ot.operatorNoteBy ? ot.operatorNoteBy : 'Operario'}${ot.operatorNoteAt ? ' · ' + new Date(ot.operatorNoteAt).toLocaleDateString('es-PE') : ''}</b>${ot.operatorNote}</p>` : ''}
             <div class="v-actions">
               ${prev ? `<button type="button" data-prod-mover="${ot.id}" data-prod-destino="${prev}" class="v-act v-act-outline">← ${etiquetaEstadoOt(prev)}</button>` : ''}
               ${next ? `<button type="button" data-prod-mover="${ot.id}" data-prod-destino="${next}" class="v-act v-act-dark">Avanzar a ${etiquetaEstadoOt(next)} →</button>` : ''}
+              <button type="button" data-prod-comentar="${ot.id}" class="v-act v-act-soft">${ot.operatorNote ? 'Editar comentario' : 'Comentario'}</button>
               ${ot.status === 'terminado' && tel ? `<a href="https://wa.me/51${tel}?text=${waMsg}" target="_blank" rel="noopener" class="v-act v-act-wa ml-auto">Avisar por WhatsApp</a>` : ''}
             </div>
           </article>
@@ -5710,7 +5740,92 @@
     selectFechaProd.addEventListener('change', renderProduccion);
     selectServicioProd.addEventListener('change', renderProduccion);
 
+
+    // --- Comentarios de Producción (Maquinista / Operario) ---
+    let otComentandoId = null;
+    const modalComProd = document.getElementById('modal-comentario-prod');
+    const tituloComProd = document.getElementById('titulo-comentario-prod');
+    const subtituloComProd = document.getElementById('subtitulo-comentario-prod');
+    const inputComProd = document.getElementById('input-comentario-prod');
+    const btnLimpiarComProd = document.getElementById('btn-limpiar-comentario-prod');
+
+    function abrirModalComentarioProd(ot) {
+      otComentandoId = ot.id;
+      tituloComProd.textContent = `Comentario · ${codigoOt(ot)}`;
+      subtituloComProd.textContent = `${nombreClientePorId(ot.clientId)} · ${ot.description || 'Sin descripción'}`;
+      inputComProd.value = ot.operatorNote || '';
+      btnLimpiarComProd.classList.toggle('hidden', !ot.operatorNote);
+      modalComProd.classList.remove('hidden');
+      modalComProd.classList.add('flex');
+      setTimeout(() => inputComProd.focus(), 50);
+    }
+
+    function cerrarModalComentarioProd() {
+      modalComProd.classList.add('hidden');
+      modalComProd.classList.remove('flex');
+      otComentandoId = null;
+    }
+
+    document.getElementById('btn-cerrar-comentario-prod').addEventListener('click', cerrarModalComentarioProd);
+    document.getElementById('btn-cancelar-comentario-prod').addEventListener('click', cerrarModalComentarioProd);
+    btnLimpiarComProd.addEventListener('click', () => {
+      if (!otComentandoId) return;
+      const ot = ordenes.find(o => o.id === otComentandoId);
+      if (!ot) return;
+      ot.operatorNote = null;
+      ot.operatorNoteBy = null;
+      ot.operatorNoteAt = null;
+      ot.updatedAt = Date.now();
+      guardarEstadoModulosLocal();
+      cerrarModalComentarioProd();
+      renderProduccion();
+      renderOrdenes();
+    });
+    document.getElementById('btn-guardar-comentario-prod').addEventListener('click', () => {
+      if (!otComentandoId) return;
+      const ot = ordenes.find(o => o.id === otComentandoId);
+      if (!ot) return;
+      const texto = inputComProd.value.trim();
+      if (!texto) {
+        ot.operatorNote = null;
+        ot.operatorNoteBy = null;
+        ot.operatorNoteAt = null;
+      } else {
+        const autor = (modoApp === 'operario' && operarioModoFiltro) ? operarioModoFiltro : (ot.assignedTo || 'Producción');
+        ot.operatorNote = texto;
+        ot.operatorNoteBy = autor;
+        ot.operatorNoteAt = Date.now();
+        // Notificar a administración cuando un operario deja/actualiza comentario
+        notificacionesProduccion.unshift({
+          id: 'np_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          orderId: ot.id,
+          numeroOT: codigoOt(ot),
+          cliente: nombreClientePorId(ot.clientId),
+          descripcion: ot.description || '',
+          estadoAnterior: 'Comentario',
+          estadoNuevo: texto.length > 60 ? texto.slice(0, 60) + '…' : texto,
+          operario: autor,
+          fecha: Date.now()
+        });
+        if (notificacionesProduccion.length > 100) {
+          notificacionesProduccion = notificacionesProduccion.slice(0, 100);
+        }
+      }
+      ot.updatedAt = Date.now();
+      guardarEstadoModulosLocal();
+      cerrarModalComentarioProd();
+      renderProduccion();
+      renderOrdenes();
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
+    });
+
     vistaProduccionEl.addEventListener('click', (e) => {
+      const btnCom = e.target.closest('button[data-prod-comentar]');
+      if (btnCom) {
+        const otCom = ordenes.find(o => o.id === btnCom.dataset.prodComentar);
+        if (otCom) abrirModalComentarioProd(otCom);
+        return;
+      }
       const btnAc = e.target.closest('button[data-ac-toggle]');
       if (btnAc) {
         const otAc = ordenes.find(o => o.id === btnAc.dataset.acToggle);
