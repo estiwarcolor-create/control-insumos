@@ -446,6 +446,7 @@
     #btn-toggle-empresa{--tb:#E3F3F9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A6A8F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V7l7-4 7 4v14'/%3E%3Cpath d='M9 10h2M13 10h2M9 14h2M13 14h2M10 21v-3h4v3'/%3E%3C/svg%3E")}
     #btn-toggle-tarifas{--tb:#FFF1C9;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A5A00' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.3'/%3E%3C/svg%3E")}
     #btn-toggle-seguridad{--tb:#FDE6EF;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B4123F' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E")}
+    #btn-toggle-mantenimiento{--tb:#EFEAFE;--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B3FB8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5'/%3E%3Cpath d='M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3'/%3E%3C/svg%3E")}
   /* ===== Layout con barra lateral (estilo ERP) ===== */
     #app-principal{--sbw:264px}
     @media(min-width:1024px){#app-principal{padding-left:var(--sbw)}}
@@ -1078,6 +1079,105 @@
         <p id="aviso-seguridad" class="hidden text-xs font-medium text-emerald-700"></p>
       </div>
     </section>
+
+    <!-- Respaldo y mantenimiento -->
+    <section class="adm-item">
+      <button
+        id="btn-toggle-mantenimiento"
+        type="button"
+        aria-expanded="false"
+        class="adm-btn"
+      >
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Respaldo y mantenimiento</h2>
+          <p class="text-xs text-slate-500">Descarga copias de seguridad (.json), restaura datos o limpia registros antiguos</p>
+        </div>
+        <span id="icono-toggle-mantenimiento" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Mostrar</span>
+      </button>
+      <div id="panel-mantenimiento" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 space-y-4">
+        <!-- Respaldo JSON -->
+        <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2.5">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-sky-900">1. Respaldo completo (.json)</h3>
+            <p class="text-xs text-sky-800 mt-0.5">El Excel sirve para revisar o archivar reportes; este respaldo te permite restaurar la app exacta si alguna vez borras algo por error.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-descargar-backup-excel" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer">
+              Descargar respaldo Excel (.xlsx)
+            </button>
+            <button id="btn-descargar-backup-json" type="button" class="px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer">
+              Descargar respaldo (.json)
+            </button>
+            <label class="px-3.5 py-2 rounded-xl bg-white border border-sky-300 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer">
+              Restaurar respaldo (.json)
+              <input id="input-restaurar-backup-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Limpieza por partes -->
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">2. Limpieza y reseteo (protegido con PIN)</h3>
+
+          <!-- Órdenes cerradas anteriores a fecha -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div class="flex-1">
+              <p class="text-xs font-bold text-slate-800">Eliminar órdenes cerradas antiguas</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Solo borra órdenes <strong>Terminadas y pagadas</strong> o <strong>Anuladas</strong> anteriores a la fecha. No toca trabajos activos ni con deuda.</p>
+              <div class="mt-2 flex items-center gap-2">
+                <label for="input-fecha-limpieza-ot" class="text-[11px] font-medium text-slate-600">Anteriores a:</label>
+                <input id="input-fecha-limpieza-ot" type="date" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
+              </div>
+            </div>
+            <button id="btn-mnt-cerradas" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer">
+              Limpiar antiguas
+            </button>
+          </div>
+
+          <!-- Vaciar todas las órdenes y pagos -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1">
+              <p class="text-xs font-bold text-slate-800">Vaciar todas las órdenes y pagos</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Conserva Clientes, Inventario, Tarifas, Operarios y Empresa.</p>
+              <label class="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
+                <input id="chk-mnt-reset-correlativo" type="checkbox" class="rounded border-slate-300" />
+                Reiniciar correlativo a OT-001
+              </label>
+            </div>
+            <button id="btn-mnt-ordenes" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+              Vaciar órdenes
+            </button>
+          </div>
+
+          <!-- Vaciar inventario -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1">
+              <p class="text-xs font-bold text-slate-800">Vaciar inventario e historial de consumo</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Borra productos, unidades y consumos mensuales. Conserva Órdenes, Clientes y Operarios.</p>
+            </div>
+            <button id="btn-mnt-inventario" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+              Vaciar inventario
+            </button>
+          </div>
+
+          <!-- Reseteo total -->
+          <div class="rounded-xl border border-red-200 bg-red-50/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1">
+              <p class="text-xs font-bold text-red-800">Reseteo total de fábrica</p>
+              <p class="text-[11px] text-red-700 mt-0.5">Borra órdenes, pagos, notificaciones, inventario e historial. Conserva datos de empresa, tarifas, operarios y claves.</p>
+              <label class="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-red-800 cursor-pointer">
+                <input id="chk-mnt-incluir-clientes" type="checkbox" class="rounded border-red-300" />
+                Eliminar también el directorio de Clientes
+              </label>
+            </div>
+            <button id="btn-mnt-total" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold cursor-pointer">
+              Resetear todo
+            </button>
+          </div>
+        </div>
+        <p id="aviso-mantenimiento" class="hidden text-xs font-semibold text-emerald-700"></p>
+      </div>
+    </section>
       </div>
     </section>
 
@@ -1568,6 +1668,33 @@
 
   
   
+  
+  <!-- Modal Confirmación de Mantenimiento / Reseteo -->
+  <div id="modal-mantenimiento" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <h3 id="titulo-modal-mnt" class="text-lg font-bold text-slate-900">Confirmar acción</h3>
+        <button id="btn-cerrar-modal-mnt" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none cursor-pointer" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="resumen-modal-mnt" class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 font-medium mb-3"></div>
+      <div class="space-y-3 mb-4">
+        <div>
+          <label for="input-pin-modal-mnt" class="block text-xs font-semibold text-slate-700 mb-1">PIN de administrador</label>
+          <input id="input-pin-modal-mnt" type="password" inputmode="numeric" placeholder="Ingresa tu PIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label id="label-palabra-modal-mnt" for="input-palabra-modal-mnt" class="block text-xs font-semibold text-slate-700 mb-1">Escribe BORRAR para confirmar</label>
+          <input id="input-palabra-modal-mnt" type="text" placeholder="BORRAR" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase" />
+        </div>
+        <p id="error-modal-mnt" class="hidden text-xs font-semibold text-red-600"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-cancelar-modal-mnt" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+        <button id="btn-confirmar-modal-mnt" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Comentario de Producción (Maquinista / Operario) -->
   <div id="modal-comentario-prod" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-5 shadow-xl">
@@ -5533,6 +5660,433 @@
       }
     });
 
+
+
+    // --- Respaldo y mantenimiento ---
+    const btnToggleMnt = document.getElementById('btn-toggle-mantenimiento');
+    const panelMnt = document.getElementById('panel-mantenimiento');
+    const iconoToggleMnt = document.getElementById('icono-toggle-mantenimiento');
+    const avisoMnt = document.getElementById('aviso-mantenimiento');
+    const inputFechaLimpiezaOt = document.getElementById('input-fecha-limpieza-ot');
+
+    if (inputFechaLimpiezaOt) {
+      const h = new Date();
+      h.setMonth(h.getMonth() - 3);
+      inputFechaLimpiezaOt.value = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+    }
+
+    if (btnToggleMnt && panelMnt) {
+      btnToggleMnt.addEventListener('click', () => {
+        const oculto = panelMnt.classList.toggle('hidden');
+        btnToggleMnt.setAttribute('aria-expanded', oculto ? 'false' : 'true');
+        if (iconoToggleMnt) iconoToggleMnt.textContent = oculto ? 'Mostrar' : 'Ocultar';
+      });
+    }
+
+    function mostrarAvisoMnt(msg, esError) {
+      if (!avisoMnt) return;
+      avisoMnt.textContent = msg;
+      avisoMnt.className = esError
+        ? 'text-xs font-semibold text-red-600'
+        : 'text-xs font-semibold text-emerald-700';
+      avisoMnt.classList.remove('hidden');
+    }
+
+    function refrescarTodoDespuesDeMantenimiento() {
+      guardarEstado();
+      guardarEstadoModulosLocal();
+      if (typeof renderizar === 'function') renderizar();
+      if (typeof renderOrdenes === 'function') renderOrdenes();
+      if (typeof renderProduccion === 'function') renderProduccion();
+      if (typeof renderCuentas === 'function') renderCuentas();
+      if (typeof renderClientes === 'function') renderClientes();
+      if (typeof actualizarNotificaciones === 'function') actualizarNotificaciones();
+      if (typeof cargarFormEmpresa === 'function') cargarFormEmpresa();
+    }
+
+
+    // Descargar respaldo completo en Excel (.xlsx) de 5 pestañas para abrir sin la app
+    const btnDescargarBackupExcel = document.getElementById('btn-descargar-backup-excel');
+    if (btnDescargarBackupExcel) {
+      btnDescargarBackupExcel.addEventListener('click', () => {
+        if (typeof XLSX === 'undefined' || !XLSX.utils) {
+          mostrarAvisoMnt('La librería de Excel no está disponible en este momento. Verifica tu conexión a internet.', true);
+          return;
+        }
+        try {
+          const autoFit = (ws, aoa) => {
+            ws['!cols'] = (aoa[0] || []).map((_, c) => {
+              const max = aoa.reduce((m, r) => Math.max(m, String(r[c] == null ? '' : r[c]).length), 10);
+              return { wch: Math.min(48, Math.max(11, max + 2)) };
+            });
+            return ws;
+          };
+
+          const wb = XLSX.utils.book_new();
+
+          // 1. Órdenes (OT)
+          const rowsOt = [[
+            'Código OT', 'Cliente', 'Descripción', 'Servicio', 'Estado', 'Tamaño', 'Cantidad',
+            'Operario', 'Monto (S/)', 'Pagado (S/)', 'Saldo (S/)', 'Registro', 'Entrega',
+            'Nota administración', 'Comentario producción', 'Motivo anulación'
+          ]];
+          ordenes.forEach(ot => {
+            const abon = totalPagadoOt(ot.id);
+            const cost = Number(ot.cost || 0);
+            const sal = saldoPendienteOt(ot);
+            rowsOt.push([
+              codigoOt(ot),
+              nombreClientePorId(ot.clientId),
+              ot.description || '',
+              etiquetaServicioOt(ot),
+              etiquetaEstadoOt(ot.status),
+              ot.size || '',
+              ot.quantity || '',
+              ot.assignedTo || '',
+              Number(cost.toFixed(2)),
+              Number(Math.min(cost, abon || (ot.paid ? cost : 0)).toFixed(2)),
+              Number(sal.toFixed(2)),
+              ot.createdAt ? new Date(ot.createdAt).toLocaleDateString('es-PE') : '',
+              ot.dueDate ? new Date(ot.dueDate).toLocaleDateString('es-PE') : '',
+              ot.notes || '',
+              ot.operatorNote ? `${ot.operatorNoteBy ? ot.operatorNoteBy + ': ' : ''}${ot.operatorNote}` : '',
+              ot.cancelReason || ''
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, autoFit(XLSX.utils.aoa_to_sheet(rowsOt), rowsOt), 'Órdenes (OT)');
+
+          // 2. Pagos
+          const rowsPagos = [['Fecha', 'Código OT', 'Cliente', 'Método', 'Monto (S/)', 'Nota']];
+          pagos.forEach(p => {
+            const ot = ordenes.find(o => o.id === p.orderId);
+            rowsPagos.push([
+              p.paidAt ? new Date(p.paidAt).toLocaleString('es-PE') : '',
+              ot ? codigoOt(ot) : '',
+              ot ? nombreClientePorId(ot.clientId) : '',
+              p.paymentMethod || '',
+              Number(Number(p.amount || 0).toFixed(2)),
+              p.note || ''
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, autoFit(XLSX.utils.aoa_to_sheet(rowsPagos), rowsPagos), 'Pagos');
+
+          // 3. Clientes
+          const rowsCli = [['Razón social / Nombre', 'Contacto', 'RUC', 'Teléfono', 'Provincia', 'Dirección']];
+          clientes.forEach(c => {
+            rowsCli.push([
+              c.businessName || c.contact || '',
+              c.contact || '',
+              c.ruc || '',
+              c.phone || '',
+              c.province || '',
+              c.address || ''
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, autoFit(XLSX.utils.aoa_to_sheet(rowsCli), rowsCli), 'Clientes');
+
+          // 4. Inventario
+          const rowsInv = [['Código', 'Producto', 'Categoría', 'Stock disponible', 'Stock mínimo', 'Total unidades']];
+          productos.forEach(pr => {
+            const unidades = Array.isArray(pr.unidades) ? pr.unidades : [];
+            const disp = unidades.filter(u => u.estado === 'DISPONIBLE').length;
+            rowsInv.push([
+              pr.codigo || '',
+              pr.nombre || '',
+              (typeof NOMBRES_TIPO !== 'undefined' && NOMBRES_TIPO[pr.tipo]) ? NOMBRES_TIPO[pr.tipo] : (pr.tipo || ''),
+              disp,
+              typeof pr.stockMinimo === 'number' ? pr.stockMinimo : 2,
+              unidades.length
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, autoFit(XLSX.utils.aoa_to_sheet(rowsInv), rowsInv), 'Inventario');
+
+          // 5. Consumo
+          const rowsCons = [['Fecha', 'Mes', 'Código producto', 'Código unidad', 'Producto', 'Categoría', 'Operario']];
+          historialConsumo.forEach(h => {
+            rowsCons.push([
+              h.fecha || '',
+              h.mesKey || '',
+              h.codigoProducto || '',
+              h.codigoUnidad || '',
+              h.producto || '',
+              h.tipo || '',
+              h.operario || ''
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, autoFit(XLSX.utils.aoa_to_sheet(rowsCons), rowsCons), 'Consumo');
+
+          const d = new Date();
+          const fechaStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          XLSX.writeFile(wb, `respaldo-imprenta-${fechaStr}.xlsx`);
+          mostrarAvisoMnt('Respaldo en Excel (.xlsx) descargado correctamente.', false);
+        } catch (err) {
+          mostrarAvisoMnt('No se pudo generar el archivo Excel.', true);
+        }
+      });
+    }
+
+    // Descargar respaldo completo JSON
+    const btnDescargarBackupJson = document.getElementById('btn-descargar-backup-json');
+    if (btnDescargarBackupJson) {
+      btnDescargarBackupJson.addEventListener('click', () => {
+        try {
+          const backup = {
+            app: 'GestionDeImprenta',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            estado: {
+              productos,
+              correlativos,
+              historialConsumo,
+              operarios,
+              configSeguridad
+            },
+            erp: {
+              clientes,
+              ordenes,
+              pagos,
+              notificacionesProduccion,
+              notificacionesOperarios,
+              notificacionesVencidasOk,
+              rolesOperarios,
+              correlativoOT,
+              tarifasGenerales,
+              modoApp,
+              operarioModoFiltro,
+              configEmpresa
+            }
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const d = new Date();
+          const fechaStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          a.href = url;
+          a.download = `respaldo-imprenta-${fechaStr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          mostrarAvisoMnt('Respaldo (.json) descargado correctamente.', false);
+        } catch (err) {
+          mostrarAvisoMnt('No se pudo generar el archivo de respaldo.', true);
+        }
+      });
+    }
+
+    // Modal de triple seguridad
+    const modalMnt = document.getElementById('modal-mantenimiento');
+    const tituloModalMnt = document.getElementById('titulo-modal-mnt');
+    const resumenModalMnt = document.getElementById('resumen-modal-mnt');
+    const inputPinModalMnt = document.getElementById('input-pin-modal-mnt');
+    const labelPalabraModalMnt = document.getElementById('label-palabra-modal-mnt');
+    const inputPalabraModalMnt = document.getElementById('input-palabra-modal-mnt');
+    const errorModalMnt = document.getElementById('error-modal-mnt');
+    const btnConfirmarModalMnt = document.getElementById('btn-confirmar-modal-mnt');
+
+    let mntAccionActual = null;
+
+    function abrirModalMnt({ titulo, resumen, palabra = 'BORRAR', textoBoton = 'Confirmar', onConfirm, esRestaurar = false }) {
+      mntAccionActual = { palabra, onConfirm };
+      tituloModalMnt.textContent = titulo;
+      resumenModalMnt.textContent = resumen;
+      labelPalabraModalMnt.textContent = `Escribe ${palabra} para confirmar`;
+      inputPalabraModalMnt.placeholder = palabra;
+      inputPalabraModalMnt.value = '';
+      inputPinModalMnt.value = '';
+      errorModalMnt.classList.add('hidden');
+      btnConfirmarModalMnt.textContent = textoBoton;
+      btnConfirmarModalMnt.className = esRestaurar
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white cursor-pointer'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer';
+      modalMnt.classList.remove('hidden');
+      modalMnt.classList.add('flex');
+      setTimeout(() => inputPinModalMnt.focus(), 50);
+    }
+
+    function cerrarModalMnt() {
+      modalMnt.classList.add('hidden');
+      modalMnt.classList.remove('flex');
+      mntAccionActual = null;
+    }
+
+    document.getElementById('btn-cerrar-modal-mnt').addEventListener('click', cerrarModalMnt);
+    document.getElementById('btn-cancelar-modal-mnt').addEventListener('click', cerrarModalMnt);
+
+    btnConfirmarModalMnt.addEventListener('click', () => {
+      if (!mntAccionActual) return;
+      const pinReal = (configSeguridad && configSeguridad.pinAdmin) ? String(configSeguridad.pinAdmin) : '1234';
+      if (inputPinModalMnt.value.trim() !== pinReal) {
+        errorModalMnt.textContent = 'PIN de administrador incorrecto.';
+        errorModalMnt.classList.remove('hidden');
+        return;
+      }
+      if (inputPalabraModalMnt.value.trim().toUpperCase() !== mntAccionActual.palabra) {
+        errorModalMnt.textContent = `Debes escribir exactamente ${mntAccionActual.palabra}.`;
+        errorModalMnt.classList.remove('hidden');
+        return;
+      }
+      const fn = mntAccionActual.onConfirm;
+      cerrarModalMnt();
+      fn();
+    });
+
+    // Restaurar respaldo JSON
+    const inputRestaurarBackup = document.getElementById('input-restaurar-backup-json');
+    if (inputRestaurarBackup) {
+      inputRestaurarBackup.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (!parsed || typeof parsed !== 'object' || (!parsed.estado && !parsed.erp)) {
+              mostrarAvisoMnt('El archivo seleccionado no es un respaldo válido.', true);
+              return;
+            }
+            const nOt = parsed.erp && Array.isArray(parsed.erp.ordenes) ? parsed.erp.ordenes.length : 0;
+            const nCli = parsed.erp && Array.isArray(parsed.erp.clientes) ? parsed.erp.clientes.length : 0;
+            const nProd = parsed.estado && Array.isArray(parsed.estado.productos) ? parsed.estado.productos.length : 0;
+            abrirModalMnt({
+              titulo: 'Restaurar respaldo completo',
+              resumen: `Se reemplazarán los datos actuales por este respaldo (${nOt} órdenes, ${nCli} clientes y ${nProd} productos) en todos los dispositivos.`,
+              palabra: 'RESTAURAR',
+              textoBoton: 'Restaurar ahora',
+              esRestaurar: true,
+              onConfirm: () => {
+                if (parsed.estado && typeof parsed.estado === 'object') {
+                  if (Array.isArray(parsed.estado.productos)) productos = parsed.estado.productos;
+                  if (parsed.estado.correlativos && typeof parsed.estado.correlativos === 'object') correlativos = parsed.estado.correlativos;
+                  if (Array.isArray(parsed.estado.historialConsumo)) historialConsumo = parsed.estado.historialConsumo;
+                  if (Array.isArray(parsed.estado.operarios)) operarios = parsed.estado.operarios;
+                  if (parsed.estado.configSeguridad && typeof parsed.estado.configSeguridad === 'object') configSeguridad = parsed.estado.configSeguridad;
+                }
+                if (parsed.erp && typeof parsed.erp === 'object') {
+                  if (Array.isArray(parsed.erp.clientes)) clientes = parsed.erp.clientes;
+                  if (Array.isArray(parsed.erp.ordenes)) ordenes = parsed.erp.ordenes;
+                  if (Array.isArray(parsed.erp.pagos)) pagos = parsed.erp.pagos;
+                  if (Array.isArray(parsed.erp.notificacionesProduccion)) notificacionesProduccion = parsed.erp.notificacionesProduccion;
+                  if (Array.isArray(parsed.erp.notificacionesOperarios)) notificacionesOperarios = parsed.erp.notificacionesOperarios;
+                  if (parsed.erp.notificacionesVencidasOk && typeof parsed.erp.notificacionesVencidasOk === 'object') notificacionesVencidasOk = parsed.erp.notificacionesVencidasOk;
+                  if (parsed.erp.rolesOperarios && typeof parsed.erp.rolesOperarios === 'object') rolesOperarios = parsed.erp.rolesOperarios;
+                  if (typeof parsed.erp.correlativoOT === 'number') correlativoOT = parsed.erp.correlativoOT;
+                  if (parsed.erp.tarifasGenerales && typeof parsed.erp.tarifasGenerales === 'object') tarifasGenerales = parsed.erp.tarifasGenerales;
+                  if (parsed.erp.configEmpresa && typeof parsed.erp.configEmpresa === 'object') configEmpresa = parsed.erp.configEmpresa;
+                }
+                refrescarTodoDespuesDeMantenimiento();
+                mostrarAvisoMnt('Respaldo restaurado y sincronizado en la nube.', false);
+              }
+            });
+          } catch (err) {
+            mostrarAvisoMnt('No se pudo leer el archivo JSON.', true);
+          } finally {
+            inputRestaurarBackup.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Acción 1: Eliminar órdenes cerradas antiguas
+    document.getElementById('btn-mnt-cerradas').addEventListener('click', () => {
+      const fVal = inputFechaLimpiezaOt ? inputFechaLimpiezaOt.value : '';
+      if (!fVal) {
+        mostrarAvisoMnt('Selecciona una fecha límite primero.', true);
+        return;
+      }
+      const corteMs = new Date(`${fVal}T00:00:00`).getTime();
+      const candidatas = ordenes.filter(o => {
+        const ts = o.createdAt || o.updatedAt || 0;
+        if (ts >= corteMs) return false;
+        if (o.status === 'anulada') return true;
+        if (o.status === 'terminado' && saldoPendienteOt(o) <= 0.0001) return true;
+        return false;
+      });
+      if (candidatas.length === 0) {
+        mostrarAvisoMnt('No hay órdenes terminadas/pagadas ni anuladas anteriores a esa fecha.', false);
+        return;
+      }
+      const idsSet = new Set(candidatas.map(o => o.id));
+      const pagosAsociados = pagos.filter(p => idsSet.has(p.orderId)).length;
+      abrirModalMnt({
+        titulo: 'Eliminar órdenes cerradas antiguas',
+        resumen: `Se eliminarán ${candidatas.length} órdenes cerradas/anuladas anteriores al ${new Date(corteMs).toLocaleDateString('es-PE')} y ${pagosAsociados} pago(s) asociados.`,
+        palabra: 'BORRAR',
+        textoBoton: 'Eliminar órdenes',
+        onConfirm: () => {
+          ordenes = ordenes.filter(o => !idsSet.has(o.id));
+          pagos = pagos.filter(p => !idsSet.has(p.orderId));
+          notificacionesProduccion = notificacionesProduccion.filter(n => !idsSet.has(n.orderId));
+          notificacionesOperarios = (notificacionesOperarios || []).filter(n => !idsSet.has(n.orderId));
+          refrescarTodoDespuesDeMantenimiento();
+          mostrarAvisoMnt(`Listo: se eliminaron ${candidatas.length} órdenes cerradas.`, false);
+        }
+      });
+    });
+
+    // Acción 2: Vaciar todas las órdenes y pagos
+    document.getElementById('btn-mnt-ordenes').addEventListener('click', () => {
+      const resetCorr = Boolean(document.getElementById('chk-mnt-reset-correlativo').checked);
+      abrirModalMnt({
+        titulo: 'Vaciar todas las órdenes y pagos',
+        resumen: `Se eliminarán ${ordenes.length} órdenes, ${pagos.length} pagos y sus notificaciones${resetCorr ? ', y el correlativo volverá a OT-001' : ''}.`,
+        palabra: 'BORRAR',
+        textoBoton: 'Vaciar órdenes',
+        onConfirm: () => {
+          ordenes = [];
+          pagos = [];
+          notificacionesProduccion = [];
+          notificacionesOperarios = [];
+          notificacionesVencidasOk = {};
+          if (resetCorr) correlativoOT = 1;
+          refrescarTodoDespuesDeMantenimiento();
+          mostrarAvisoMnt('Órdenes y pagos eliminados correctamente.', false);
+        }
+      });
+    });
+
+    // Acción 3: Vaciar inventario
+    document.getElementById('btn-mnt-inventario').addEventListener('click', () => {
+      abrirModalMnt({
+        titulo: 'Vaciar inventario completo',
+        resumen: `Se eliminarán ${productos.length} productos con sus unidades y ${historialConsumo.length} registros de consumo.`,
+        palabra: 'BORRAR',
+        textoBoton: 'Vaciar inventario',
+        onConfirm: () => {
+          productos = [];
+          historialConsumo = [];
+          correlativos = { INS: 1, REP: 1, HER: 1 };
+          refrescarTodoDespuesDeMantenimiento();
+          mostrarAvisoMnt('Inventario e historial de consumo vaciados.', false);
+        }
+      });
+    });
+
+    // Acción 4: Reseteo total de fábrica
+    document.getElementById('btn-mnt-total').addEventListener('click', () => {
+      const incClientes = Boolean(document.getElementById('chk-mnt-incluir-clientes').checked);
+      abrirModalMnt({
+        titulo: 'Reseteo total de fábrica',
+        resumen: `Se eliminarán ${ordenes.length} órdenes, ${pagos.length} pagos, ${productos.length} productos, ${historialConsumo.length} consumos${incClientes ? ` y ${clientes.length} clientes` : ''}. Se conservarán empresa, tarifas, operarios y claves.`,
+        palabra: 'BORRAR',
+        textoBoton: 'Resetear todo',
+        onConfirm: () => {
+          ordenes = [];
+          pagos = [];
+          notificacionesProduccion = [];
+          notificacionesOperarios = [];
+          notificacionesVencidasOk = {};
+          correlativoOT = 1;
+          productos = [];
+          historialConsumo = [];
+          correlativos = { INS: 1, REP: 1, HER: 1 };
+          if (incClientes) clientes = [];
+          refrescarTodoDespuesDeMantenimiento();
+          mostrarAvisoMnt('Reseteo total completado. La app quedó lista para empezar desde cero.', false);
+        }
+      });
+    });
 
     // --- Anular y Reasignar OT ---
     const modalAnularOt = document.getElementById('modal-anular-ot');
